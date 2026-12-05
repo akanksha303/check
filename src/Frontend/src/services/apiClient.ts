@@ -43,17 +43,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 export const apiClient = {
   getClients: () => request<ClientSummary[]>("/clients"),
   getPortfolio: (clientId: string) =>
-    request<PortfolioValuation>(`/clients/${encodeURIComponent(clientId)}/portfolio`),
+    request<PortfolioValuation>(`/portfolios/${encodeURIComponent(clientId)}`),
   getComplianceSummary: () => request<ComplianceSummary>("/compliance/summary"),
   getClientAudit: (clientId: string) =>
-    request<AuditLogEntry[]>(`/clients/${encodeURIComponent(clientId)}/audit`),
+    request<AuditLogEntry[]>(`/audit/${encodeURIComponent(clientId)}`),
   startSimulation: (maxSteps?: number) =>
-    request<SimulationSummary>("/simulation/run", {
+    request<SimulationSummary>("/simulation/start", {
       method: "POST",
       body: JSON.stringify(maxSteps ? { max_steps: maxSteps } : {}),
     }),
-  pauseSimulation: (simulationId: string) =>
-    request<SimulationSummary>(`/simulation/${encodeURIComponent(simulationId)}/pause`, {
+  pauseSimulation: (_simulationId?: string) =>
+    request<{ simulation_id: string; status: string }>("/simulation/pause", {
       method: "POST",
     }),
 };
