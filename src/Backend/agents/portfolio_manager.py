@@ -1,8 +1,8 @@
 from decimal import Decimal, ROUND_HALF_UP
 
-from src.BackendBackendagents.state import AgentGraphState
-from src.BackendBackendengines.accounting import AccountingEngine, RebalanceProposal
-from src.BackendBackendmodels.policy import RiskProfile
+from src.Backend.agents.state import AgentGraphState
+from src.Backend.engines.accounting import AccountingEngine, RebalanceProposal
+from src.Backend.models.policy import RiskProfile
 
 ZERO = Decimal("0")
 ONE = Decimal("1")

@@ -3,19 +3,19 @@ from decimal import Decimal, ROUND_HALF_UP
 from enum import Enum
 import uuid
 
-from src.BackendBackendagents.graph import build_portfolio_graph
-from src.BackendBackendagents.state import AgentGraphState
-from src.BackendBackendengines.accounting import AccountingEngine
-from src.BackendBackendengines.client_generator import ClientRegistry, generate_clients
-from src.BackendBackendengines.compliance import ComplianceEngine
-from src.BackendBackendengines.execution import ExecutionEngine
-from src.BackendBackendengines.market_data import MarketDataEngine
-from src.BackendBackendengines.risk import RiskEngine
-from src.BackendBackendmodels.client import ClientAccount
-from src.BackendBackendmodels.order import ExecutionOutcome
-from src.BackendBackendmodels.portfolio import PortfolioState
-from src.BackendBackendsimulation.clock import SimulationClock
-from src.BackendBackendsimulation.metrics import PerformanceSnapshot, SimulationSummary
+from src.Backend.agents.graph import build_portfolio_graph
+from src.Backend.agents.state import AgentGraphState
+from src.Backend.engines.accounting import AccountingEngine
+from src.Backend.engines.client_generator import ClientRegistry, generate_clients
+from src.Backend.engines.compliance import ComplianceEngine
+from src.Backend.engines.execution import ExecutionEngine
+from src.Backend.engines.market_data import MarketDataEngine
+from src.Backend.engines.risk import RiskEngine
+from src.Backend.models.client import ClientAccount
+from src.Backend.models.order import ExecutionOutcome
+from src.Backend.models.portfolio import PortfolioState
+from src.Backend.simulation.clock import SimulationClock
+from src.Backend.simulation.metrics import PerformanceSnapshot, SimulationSummary
 
 ZERO = Decimal("0")
 CASH_Q = Decimal("0.01")
@@ -156,12 +156,12 @@ class TwoYearSimulationRunner:
         return current_date
 
     def _safe_drawdown(self, history: list[Decimal]) -> Decimal:
-        from src.BackendBackendengines.risk import compute_max_drawdown
+        from src.Backend.engines.risk import compute_max_drawdown
 
         return compute_max_drawdown(history)
 
     def _safe_vol(self, history: list[Decimal]) -> Decimal | None:
-        from src.BackendBackendengines.risk import compute_annualized_volatility
+        from src.Backend.engines.risk import compute_annualized_volatility
 
         return compute_annualized_volatility(history)
 

@@ -1,13 +1,13 @@
 from datetime import date
 from decimal import Decimal
 
-from src.BackendBackendagents.graph import build_portfolio_graph
-from src.BackendBackendagents.state import AgentGraphState
-from src.BackendBackendengines.execution import ExecutionEngine
-from src.BackendBackendmodels.client import ClientAccount
-from src.BackendBackendmodels.market import MarketSnapshot
-from src.BackendBackendmodels.policy import InvestmentPolicy, RiskProfile
-from src.BackendBackendmodels.portfolio import PortfolioState
+from src.Backend.agents.graph import build_portfolio_graph
+from src.Backend.agents.state import AgentGraphState
+from src.Backend.engines.execution import ExecutionEngine
+from src.Backend.models.client import ClientAccount
+from src.Backend.models.market import MarketSnapshot
+from src.Backend.models.policy import InvestmentPolicy, RiskProfile
+from src.Backend.models.portfolio import PortfolioState
 
 
 def test_langgraph_workflow_executes_compliant_trades_and_blocks_restricted() -> None:

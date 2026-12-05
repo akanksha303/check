@@ -2,11 +2,11 @@ from decimal import Decimal
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from src.BackendBackenddb.orm_models import AuditLogORM, ClientORM, HoldingORM, OrderORM, PolicyORM, TransactionORM
-from src.BackendBackendmodels.audit import AuditLogEntry
-from src.BackendBackendmodels.client import ClientAccount
-from src.BackendBackendmodels.order import OrderRecord, TransactionRecord
-from src.BackendBackendmodels.portfolio import PortfolioState, Position
+from src.Backend.db.orm_models import AuditLogORM, ClientORM, HoldingORM, OrderORM, PolicyORM, TransactionORM
+from src.Backend.models.audit import AuditLogEntry
+from src.Backend.models.client import ClientAccount
+from src.Backend.models.order import OrderRecord, TransactionRecord
+from src.Backend.models.portfolio import PortfolioState, Position
 
 
 class PortfolioRepository:

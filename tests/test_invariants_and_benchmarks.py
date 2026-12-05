@@ -2,13 +2,13 @@ from datetime import date
 from decimal import Decimal
 import time
 
-from src.BackendBackendengines.accounting import AccountingEngine
-from src.BackendBackendengines.client_generator import DEFAULT_UNIVERSE, generate_clients
-from src.BackendBackendengines.execution import ExecutionEngine
-from src.BackendBackendengines.market_data import MarketDataEngine
-from src.BackendBackendmodels.order import OrderSide
-from src.BackendBackendmodels.portfolio import PortfolioState
-from src.BackendBackendsimulation.runner import TwoYearSimulationRunner
+from src.Backend.engines.accounting import AccountingEngine
+from src.Backend.engines.client_generator import DEFAULT_UNIVERSE, generate_clients
+from src.Backend.engines.execution import ExecutionEngine
+from src.Backend.engines.market_data import MarketDataEngine
+from src.Backend.models.order import OrderSide
+from src.Backend.models.portfolio import PortfolioState
+from src.Backend.simulation.runner import TwoYearSimulationRunner
 
 
 def test_adversarial_burst_and_duplicate_orders_preserve_invariants() -> None:

@@ -1,7 +1,7 @@
 from decimal import Decimal
 
-from src.BackendBackendagents.state import AgentGraphState
-from src.BackendBackendengines.risk import RiskEngine
+from src.Backend.agents.state import AgentGraphState
+from src.Backend.engines.risk import RiskEngine
 
 
 def risk_analyst_node(

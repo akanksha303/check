@@ -2,8 +2,8 @@ from datetime import date
 from decimal import Decimal
 import pytest
 
-from src.BackendBackendengines.accounting import AccountingEngine
-from src.BackendBackendmodels.portfolio import PortfolioState, Position
+from src.Backend.engines.accounting import AccountingEngine
+from src.Backend.models.portfolio import PortfolioState, Position
 
 
 def test_valuation_matches_hundred_thousand_example() -> None:

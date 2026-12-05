@@ -1,8 +1,8 @@
 from decimal import Decimal
 
-from src.BackendBackendengines.compliance import ComplianceEngine
-from src.BackendBackendmodels.policy import InvestmentPolicy, RiskProfile
-from src.BackendBackendmodels.portfolio import PortfolioState, Position
+from src.Backend.engines.compliance import ComplianceEngine
+from src.Backend.models.policy import InvestmentPolicy, RiskProfile
+from src.Backend.models.portfolio import PortfolioState, Position
 
 
 def _conservative_policy() -> InvestmentPolicy:

@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from src.BackendBackendapi.deps import runtime_state
+from src.Backend.api.deps import runtime_state
 from src.BackendBackendmain import app
 
 client = TestClient(app)

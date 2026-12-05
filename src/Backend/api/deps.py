@@ -1,9 +1,9 @@
 from datetime import date
 
 from src.BackendBackendconfig import settings
-from src.BackendBackendengines.client_generator import DEFAULT_UNIVERSE, ClientRegistry, generate_clients
-from src.BackendBackendengines.market_data import MarketDataEngine
-from src.BackendBackendsimulation.runner import TwoYearSimulationRunner
+from src.Backend.engines.client_generator import DEFAULT_UNIVERSE, ClientRegistry, generate_clients
+from src.Backend.engines.market_data import MarketDataEngine
+from src.Backend.simulation.runner import TwoYearSimulationRunner
 
 
 class RuntimeState:

@@ -2,8 +2,8 @@ from decimal import Decimal
 import pytest
 from pydantic import ValidationError
 
-from src.BackendBackendengines.client_generator import ClientRegistry, generate_clients
-from src.BackendBackendmodels.policy import InvestmentPolicy, RiskProfile
+from src.Backend.engines.client_generator import ClientRegistry, generate_clients
+from src.Backend.models.policy import InvestmentPolicy, RiskProfile
 
 
 def test_fifty_clients_unique_and_valid() -> None:

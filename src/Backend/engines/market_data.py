@@ -5,7 +5,7 @@ import json
 import numpy as np
 import pandas as pd
 
-from src.BackendBackendmodels.market import AssetMetadata, MarketSnapshot, PriceBar
+from src.Backend.models.market import AssetMetadata, MarketSnapshot, PriceBar
 
 DEFAULT_METADATA: dict[str, dict[str, object]] = {
     "SPY": {"asset_class": "etf", "sector": "Broad Equity", "avg_daily_dollar_volume": "25000000000"},
