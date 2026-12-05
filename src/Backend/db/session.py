@@ -4,7 +4,7 @@ from pathlib import Path
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
-from src.BackendBackendconfig import settings
+from src.Backend.config import settings
 
 
 class Base(DeclarativeBase):

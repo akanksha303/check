@@ -4,9 +4,9 @@ import os
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.Backend.Backend.api import clients, compliance_audit, portfolios, simulation
-from src.Backend.Backend.config import settings
-from src.Backend.Backend.db.session import init_db
+from src.Backend.api import clients, compliance_audit, portfolios, simulation
+from src.Backend.config import settings
+from src.Backend.db.session import init_db
 
 
 @asynccontextmanager

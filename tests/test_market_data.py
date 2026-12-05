@@ -3,20 +3,24 @@ from decimal import Decimal
 import pandas as pd
 import pytest
 
-from src.Backend.engines.market_data import DEFAULT_UNIVERSE if False else list(
-    ["SPY", "QQQ", "TLT", "GLD", "AAPL", "MSFT", "NVDA", "JPM", "XOM", "VNQ"]
-)
-from src.Backend.engines.market_data import MarketDataEngine
+from src.Backend.engines.market_data import DEFAULT_UNIVERSE, MarketDataEngine
+
+
+def test_default_universe_has_expected_tickers() -> None:
+    assert len(DEFAULT_UNIVERSE) >= 1
+    assert "SPY" in DEFAULT_UNIVERSE
 
 
 def test_synthetic_two_year_dataset_and_indicators() -> None:
+    tickers = ["AAPL", "MSFT", "SPY"]
     df = MarketDataEngine.generate_synthetic_history(
-        tickers=["AAPL", "MSFT", "SPY"],
+        tickers=tickers,
         start_date=date(2024, 1, 2),
         trading_days=504,
         seed=42,
     )
     engine = MarketDataEngine(df)
+
     dates = engine.get_trading_dates()
     assert len(dates) == 504
 
@@ -43,18 +47,36 @@ def test_cleans_duplicates_nans_and_non_positive_prices() -> None:
         ]
     )
     engine = MarketDataEngine(dirty)
+
     assert engine.get_trading_dates() == [date(2024, 1, 2), date(2024, 1, 4)]
     snap = engine.get_snapshot(date(2024, 1, 2), tickers=["AAPL"])
-    assert snap.prices["AAPL"] == Decimal("104.0000")
+    assert Decimal(str(snap.prices["AAPL"])) == Decimal("104")
 
 
 def test_snapshot_respects_as_of_date_without_lookahead() -> None:
-    df = MarketDataEngine.generate_synthetic_history(tickers=["SPY"], trading_days=60, seed=7)
-    engine = MarketDataEngine(df)
-    dates = engine.get_trading_dates()
+    base_df = MarketDataEngine.generate_synthetic_history(
+        tickers=["SPY"],
+        start_date=date(2024, 1, 2),
+        trading_days=60,
+        seed=7,
+    )
+    engine_before = MarketDataEngine(base_df)
+    dates = engine_before.get_trading_dates()
     target_date = dates[25]
-    snap = engine.get_snapshot(target_date, tickers=["SPY"])
-    assert snap.as_of_date == target_date
+    snap_before = engine_before.get_snapshot(target_date, tickers=["SPY"])
+
+    # Spike future prices after target_date and verify target_date snapshot is unchanged
+    mutated_df = base_df.copy()
+    future_mask = pd.to_datetime(mutated_df["date"]).dt.date > target_date
+    mutated_df.loc[future_mask, "close"] = mutated_df.loc[future_mask, "close"] * 100
+
+    engine_after = MarketDataEngine(mutated_df)
+    snap_after = engine_after.get_snapshot(target_date, tickers=["SPY"])
+
+    assert snap_before.as_of_date == target_date
+    assert snap_after.as_of_date == target_date
+    assert snap_before.prices["SPY"] == snap_after.prices["SPY"]
+    assert snap_before.sma_20["SPY"] == snap_after.sma_20["SPY"]
 
 
 def test_missing_dataset_raises_clear_error() -> None:
