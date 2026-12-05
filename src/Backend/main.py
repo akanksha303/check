@@ -1,11 +1,12 @@
-import os
 from contextlib import asynccontextmanager
+import os
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from src.api import clients, compliance_audit, portfolios, simulation
-from src.config import settings
-from src.db.session import init_db
+from src.Backend.api import clients, compliance_audit, portfolios, simulation
+from src.Backend.config import settings
+from src.Backend.db.session import init_db
 
 
 @asynccontextmanager
@@ -18,7 +19,10 @@ app = FastAPI(title=settings.app_name, lifespan=lifespan)
 
 allowed_origins = [
     origin.strip()
-    for origin in os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    for origin in os.getenv(
+        "CORS_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173",
+    ).split(",")
     if origin.strip()
 ]
 
