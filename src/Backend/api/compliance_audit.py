@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends
 
-from src.api.deps import RuntimeState, get_runtime
-from src.models.audit import AuditLogEntry
+from src.Backendapi.deps import RuntimeState, get_runtime
+from src.Backendmodels.audit import AuditLogEntry
 
 router = APIRouter(tags=["compliance", "audit"])
 

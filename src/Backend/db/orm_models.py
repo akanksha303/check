@@ -3,7 +3,7 @@ from decimal import Decimal
 from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, JSON, Numeric, String, Text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from src.db.session import Base
+from src.Backenddb.session import Base
 
 
 class ClientORM(Base):

@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 
-from src.api.deps import RuntimeState, get_runtime
-from src.simulation.metrics import SimulationSummary
+from src.Backendapi.deps import RuntimeState, get_runtime
+from src.Backendsimulation.metrics import SimulationSummary
 
 router = APIRouter(prefix="/simulation", tags=["simulation"])
 

@@ -1,4 +1,4 @@
-from src.agents.state import AgentGraphState
+from src.Backendagents.state import AgentGraphState
 
 
 def market_intel_node(state: AgentGraphState) -> AgentGraphState:

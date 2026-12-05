@@ -1,8 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from src.api.deps import RuntimeState, get_runtime
-from src.models.client import ClientAccount, ClientCreateRequest, ClientSummaryResponse
-from src.models.portfolio import PortfolioState
+from src.Backendapi.deps import RuntimeState, get_runtime
+from src.Backendmodels.client import ClientAccount, ClientCreateRequest, ClientSummaryResponse
+from src.Backendmodels.portfolio import PortfolioState
 
 router = APIRouter(prefix="/clients", tags=["clients"])
 

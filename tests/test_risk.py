@@ -1,8 +1,8 @@
 from decimal import Decimal
 import pytest
 
-from src.engines.risk import RiskEngine, compute_max_drawdown
-from src.models.portfolio import PortfolioState, Position
+from src.Backendengines.risk import RiskEngine, compute_max_drawdown
+from src.Backendmodels.portfolio import PortfolioState, Position
 
 
 def test_compute_max_drawdown_accurate() -> None:

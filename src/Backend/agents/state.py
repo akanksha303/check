@@ -2,12 +2,12 @@ from datetime import date
 from decimal import Decimal
 from typing import TypedDict
 
-from src.engines.accounting import RebalanceProposal
-from src.models.client import ClientAccount
-from src.models.market import MarketSnapshot
-from src.models.order import ExecutionOutcome
-from src.models.portfolio import PortfolioState
-from src.models.risk import RiskAssessment
+from src.Backendengines.accounting import RebalanceProposal
+from src.Backendmodels.client import ClientAccount
+from src.Backendmodels.market import MarketSnapshot
+from src.Backendmodels.order import ExecutionOutcome
+from src.Backendmodels.portfolio import PortfolioState
+from src.Backendmodels.risk import RiskAssessment
 
 
 class AgentGraphState(TypedDict, total=False):

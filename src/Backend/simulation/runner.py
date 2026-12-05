@@ -3,19 +3,19 @@ from decimal import Decimal, ROUND_HALF_UP
 from enum import Enum
 import uuid
 
-from src.agents.graph import build_portfolio_graph
-from src.agents.state import AgentGraphState
-from src.engines.accounting import AccountingEngine
-from src.engines.client_generator import ClientRegistry, generate_clients
-from src.engines.compliance import ComplianceEngine
-from src.engines.execution import ExecutionEngine
-from src.engines.market_data import MarketDataEngine
-from src.engines.risk import RiskEngine
-from src.models.client import ClientAccount
-from src.models.order import ExecutionOutcome
-from src.models.portfolio import PortfolioState
-from src.simulation.clock import SimulationClock
-from src.simulation.metrics import PerformanceSnapshot, SimulationSummary
+from src.Backendagents.graph import build_portfolio_graph
+from src.Backendagents.state import AgentGraphState
+from src.Backendengines.accounting import AccountingEngine
+from src.Backendengines.client_generator import ClientRegistry, generate_clients
+from src.Backendengines.compliance import ComplianceEngine
+from src.Backendengines.execution import ExecutionEngine
+from src.Backendengines.market_data import MarketDataEngine
+from src.Backendengines.risk import RiskEngine
+from src.Backendmodels.client import ClientAccount
+from src.Backendmodels.order import ExecutionOutcome
+from src.Backendmodels.portfolio import PortfolioState
+from src.Backendsimulation.clock import SimulationClock
+from src.Backendsimulation.metrics import PerformanceSnapshot, SimulationSummary
 
 ZERO = Decimal("0")
 CASH_Q = Decimal("0.01")
@@ -156,12 +156,12 @@ class TwoYearSimulationRunner:
         return current_date
 
     def _safe_drawdown(self, history: list[Decimal]) -> Decimal:
-        from src.engines.risk import compute_max_drawdown
+        from src.Backendengines.risk import compute_max_drawdown
 
         return compute_max_drawdown(history)
 
     def _safe_vol(self, history: list[Decimal]) -> Decimal | None:
-        from src.engines.risk import compute_annualized_volatility
+        from src.Backendengines.risk import compute_annualized_volatility
 
         return compute_annualized_volatility(history)
 
