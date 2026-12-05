@@ -1,11 +1,15 @@
+from __future__ import annotations
+
 from datetime import date, timedelta
 from decimal import Decimal, ROUND_HALF_UP
-from pathlib import Path
 import json
+from pathlib import Path
 import numpy as np
 import pandas as pd
 
 from src.Backend.models.market import AssetMetadata, MarketSnapshot, PriceBar
+
+QUANT_4 = Decimal("0.0001")
 
 DEFAULT_METADATA: dict[str, dict[str, object]] = {
     "SPY": {"asset_class": "etf", "sector": "Broad Equity", "avg_daily_dollar_volume": "25000000000"},
@@ -20,9 +24,13 @@ DEFAULT_METADATA: dict[str, dict[str, object]] = {
     "VNQ": {"asset_class": "etf", "sector": "Real Estate", "avg_daily_dollar_volume": "900000000"},
 }
 
+INDICATOR_COLUMNS = ["return_1d", "sma_20", "sma_50", "vol_20d"]
+BASE_COLUMNS = ["date", "ticker", "open", "high", "low", "close", "volume"]
+ALL_COLUMNS = BASE_COLUMNS + INDICATOR_COLUMNS
+
 
 def _to_dec(value: float | int | str | Decimal) -> Decimal:
-    return Decimal(str(value)).quantize(Decimal("0.0001"), rounding=ROUND_HALF_UP)
+    return Decimal(str(value)).quantize(QUANT_4, rounding=ROUND_HALF_UP)
 
 
 class MarketDataEngine:
@@ -42,9 +50,7 @@ class MarketDataEngine:
             )
             for ticker, info in DEFAULT_METADATA.items()
         }
-        self._df: pd.DataFrame = pd.DataFrame(
-            columns=["date", "ticker", "open", "high", "low", "close", "volume", "return_1d", "sma_20", "sma_50", "vol_20d"]
-        )
+        self._df: pd.DataFrame = pd.DataFrame(columns=ALL_COLUMNS)
         if prices_df is not None and not prices_df.empty:
             self.load_dataframe(prices_df)
 
@@ -53,7 +59,11 @@ class MarketDataEngine:
         raw = json.loads(path.read_text(encoding="utf-8"))
         parsed: dict[str, AssetMetadata] = {}
         for ticker, item in raw.items():
-            meta = AssetMetadata(ticker=ticker, **item)
+            sym = ticker.strip().upper()
+            payload = dict(item)
+            if "avg_daily_dollar_volume" in payload and payload["avg_daily_dollar_volume"] is not None:
+                payload["avg_daily_dollar_volume"] = Decimal(str(payload["avg_daily_dollar_volume"]))
+            meta = AssetMetadata(ticker=sym, **payload)
             parsed[meta.ticker] = meta
         return parsed
 
@@ -70,7 +80,7 @@ class MarketDataEngine:
         dates: list[date] = []
         current = start_date
         while len(dates) < trading_days:
-            if current.weekday() < 5:  # Mon-Fri
+            if current.weekday() < 5:
                 dates.append(current)
             current += timedelta(days=1)
 
@@ -98,7 +108,7 @@ class MarketDataEngine:
 
             for d_idx, dt in enumerate(dates):
                 close_val = float(closes[d_idx])
-                prev_close = float(closes[d_idx - 1]) if d_idx > 0 else s0
+                prev_close = float(closes[d_idx - 1]) if d_idx > 0 else float(s0)
                 open_val = prev_close
                 spread = abs(float(rng.normal(0.0, 0.006))) * close_val
                 high_val = max(open_val, close_val) + spread
@@ -136,16 +146,21 @@ class MarketDataEngine:
             raise ValueError("yfinance returned an empty dataset")
 
         records: list[dict[str, object]] = []
+        is_multi = isinstance(raw.columns, pd.MultiIndex)
+
         for dt, row in raw.iterrows():
             bar_date = dt.date() if hasattr(dt, "date") else pd.to_datetime(dt).date()
             for ticker in normalized:
                 try:
-                    sub = row[ticker] if isinstance(row.index, pd.MultiIndex) else row
+                    sub = row[ticker] if is_multi else row
                     close_val = float(sub["Close"])
+                    if np.isnan(close_val):
+                        continue
                     open_val = float(sub.get("Open", close_val))
                     high_val = float(sub.get("High", close_val))
                     low_val = float(sub.get("Low", close_val))
-                    vol_val = int(sub.get("Volume", 0) or 0)
+                    raw_vol = sub.get("Volume", 0)
+                    vol_val = 0 if pd.isna(raw_vol) else int(float(raw_vol))
                 except (KeyError, TypeError, ValueError):
                     continue
 
@@ -170,7 +185,7 @@ class MarketDataEngine:
             raise ValueError(f"Missing required market data columns: {sorted(required - set(df.columns))}")
 
         clean = df.copy()
-        clean["date"] = pd.to_datetime(clean["date"]).dt.date
+        clean["date"] = pd.to_datetime(clean["date"], errors="coerce").dt.date
         clean["ticker"] = clean["ticker"].astype(str).str.strip().str.upper()
 
         for col in ("open", "high", "low", "close"):
@@ -182,12 +197,10 @@ class MarketDataEngine:
             clean["volume"] = 0
         clean["volume"] = pd.to_numeric(clean["volume"], errors="coerce").fillna(0).astype(int)
 
-        # Drop rows with missing or non-positive close prices, or invalid volume
         clean = clean.dropna(subset=["date", "ticker", "close"])
+        clean = clean[clean["ticker"] != ""]
         clean = clean[clean["close"] > 0]
         clean = clean[clean["volume"] >= 0]
-
-        # Deduplicate by (ticker, date), keeping the last valid record
         clean = clean.sort_values(["ticker", "date"]).drop_duplicates(subset=["ticker", "date"], keep="last")
 
         enriched_frames: list[pd.DataFrame] = []
@@ -197,14 +210,12 @@ class MarketDataEngine:
             g["sma_20"] = g["close"].rolling(window=20, min_periods=20).mean()
             g["sma_50"] = g["close"].rolling(window=50, min_periods=50).mean()
             g["vol_20d"] = g["return_1d"].rolling(window=20, min_periods=20).std() * np.sqrt(252)
-            enriched_frames.append(g)
+            enriched_frames.append(g[ALL_COLUMNS])
 
         self._df = (
             pd.concat(enriched_frames, ignore_index=True)
             if enriched_frames
-            else pd.DataFrame(
-                columns=["date", "ticker", "open", "high", "low", "close", "volume", "return_1d", "sma_20", "sma_50", "vol_20d"]
-            )
+            else pd.DataFrame(columns=ALL_COLUMNS)
         )
 
     def save_parquet(self, path: Path) -> None:
@@ -229,8 +240,11 @@ class MarketDataEngine:
             raise ValueError(f"No market data available on or before {as_of_date}")
 
         if tickers:
-            allowed = {t.strip().upper() for t in tickers}
+            allowed = {t.strip().upper() for t in tickers if t.strip()}
             sub = sub[sub["ticker"].isin(allowed)]
+
+        if sub.empty:
+            raise ValueError(f"No market data available for requested tickers on or before {as_of_date}")
 
         latest_per_ticker = sub.sort_values("date").groupby("ticker", as_index=False).last()
         snapshot_date = max(latest_per_ticker["date"].tolist())
