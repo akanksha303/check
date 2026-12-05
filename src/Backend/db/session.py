@@ -26,7 +26,7 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, expi
 
 
 def init_db(target_engine=engine) -> None:
-    import src.db.orm_models  # noqa: F401
+    import src.Backend.db.orm_models  # noqa: F401
 
     Base.metadata.create_all(bind=target_engine)
 
