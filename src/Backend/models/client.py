@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
 
-from src.Backendmodels.policy import InvestmentPolicy, RiskProfile
+from src.BackendBackendmodels.policy import InvestmentPolicy, RiskProfile
 
 
 class ClientAccount(BaseModel):

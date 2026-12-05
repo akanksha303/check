@@ -1,8 +1,8 @@
 from decimal import Decimal, ROUND_HALF_UP
 import random
 
-from src.Backendmodels.client import ClientAccount, ClientSummaryResponse
-from src.Backendmodels.policy import InvestmentPolicy, RiskProfile
+from src.BackendBackendmodels.client import ClientAccount, ClientSummaryResponse
+from src.BackendBackendmodels.policy import InvestmentPolicy, RiskProfile
 
 DEFAULT_UNIVERSE = ["SPY", "QQQ", "TLT", "GLD", "AAPL", "MSFT", "NVDA", "JPM", "XOM", "VNQ"]
 EQUITY_UNIVERSE = ["AAPL", "JPM", "MSFT", "NVDA", "QQQ", "SPY", "VNQ", "XOM"]

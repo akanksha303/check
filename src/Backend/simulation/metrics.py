@@ -2,7 +2,7 @@ from datetime import date
 from decimal import Decimal, ROUND_HALF_UP
 from pydantic import BaseModel, ConfigDict, Field
 
-from src.Backendengines.risk import compute_annualized_volatility, compute_max_drawdown
+from src.BackendBackendengines.risk import compute_annualized_volatility, compute_max_drawdown
 
 ZERO = Decimal("0")
 WEIGHT_Q = Decimal("0.0001")

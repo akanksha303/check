@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 
-from src.Backendapi.deps import RuntimeState, get_runtime
-from src.Backendmodels.portfolio import PortfolioValuation
+from src.BackendBackendapi.deps import RuntimeState, get_runtime
+from src.BackendBackendmodels.portfolio import PortfolioValuation
 
 router = APIRouter(prefix="/portfolios", tags=["portfolios"])
 
