@@ -6,41 +6,54 @@ import {
   SimulationSummary,
 } from "../types/api";
 
-const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://127.0.0.1:8000";
+const RAW_BASE = import.meta.env.VITE_API_BASE_URL || "";
+export const API_BASE_URL = RAW_BASE.trim().replace(/\/+$/, "");
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API_BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(init?.headers || {}) },
-    ...init,
-  });
-  if (!res.ok) {
-    const body = await res.text();
-    throw new Error(`API ${res.status} on ${path}: ${body}`);
+  if (!API_BASE_URL) {
+    throw new Error(
+      "VITE_API_BASE_URL is not set on this deployment. Add your Render backend URL in Vercel Environment Variables and redeploy."
+    );
   }
-  return res.json() as Promise<T>;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      headers: {
+        "Content-Type": "application/json",
+        ...(init?.headers || {}),
+      },
+      ...init,
+    });
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : "Network error";
+    throw new Error(
+      `Unable to reach backend (${API_BASE_URL}${path}): ${detail}. Check that Render is awake and CORS_ORIGINS allows this Vercel domain.`
+    );
+  }
+
+  if (!response.ok) {
+    const body = await response.text().catch(() => "");
+    throw new Error(`Backend ${response.status} on ${path}: ${body || response.statusText}`);
+  }
+
+  return (await response.json()) as T;
 }
 
 export const apiClient = {
-  health: () => request<{ status: string }>("/health"),
   getClients: () => request<ClientSummary[]>("/clients"),
-  getPortfolio: (clientId: string) => request<PortfolioValuation>(`/portfolios/${clientId}`),
+  getPortfolio: (clientId: string) =>
+    request<PortfolioValuation>(`/clients/${encodeURIComponent(clientId)}/portfolio`),
+  getComplianceSummary: () => request<ComplianceSummary>("/compliance/summary"),
+  getClientAudit: (clientId: string) =>
+    request<AuditLogEntry[]>(`/clients/${encodeURIComponent(clientId)}/audit`),
   startSimulation: (maxSteps?: number) =>
-    request<SimulationSummary>("/simulation/start", {
+    request<SimulationSummary>("/simulation/run", {
       method: "POST",
       body: JSON.stringify(maxSteps ? { max_steps: maxSteps } : {}),
     }),
   pauseSimulation: (simulationId: string) =>
-    request<{ simulation_id: string; status: string }>("/simulation/pause", {
+    request<SimulationSummary>(`/simulation/${encodeURIComponent(simulationId)}/pause`, {
       method: "POST",
-      body: JSON.stringify({ simulation_id: simulationId }),
     }),
-  resumeSimulation: (simulationId: string) =>
-    request<{ simulation_id: string; status: string }>("/simulation/resume", {
-      method: "POST",
-      body: JSON.stringify({ simulation_id: simulationId }),
-    }),
-  getSimulationStatus: (simulationId: string) =>
-    request<SimulationSummary>(`/simulation/${simulationId}/status`),
-  getComplianceSummary: () => request<ComplianceSummary>("/compliance/summary"),
-  getClientAudit: (clientId: string) => request<AuditLogEntry[]>(`/audit/${clientId}`),
 };
