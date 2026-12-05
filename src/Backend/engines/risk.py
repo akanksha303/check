@@ -2,6 +2,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from decimal import Decimal, ROUND_HALF_UP
+import math
 from typing import Iterable
 
 
@@ -172,8 +173,6 @@ class RiskEngine:
             sector_weights_pct=sector_weights_pct,
             breaches=breaches,
         )
-
-import math
 
 
 def compute_annualized_volatility(
