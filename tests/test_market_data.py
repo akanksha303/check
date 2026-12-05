@@ -3,7 +3,8 @@ from decimal import Decimal
 import pandas as pd
 import pytest
 
-from src.Backend.engines.market_data import DEFAULT_UNIVERSE, MarketDataEngine
+from src.Backend.engines.client_generator import DEFAULT_UNIVERSE
+from src.Backend.engines.market_data import MarketDataEngine
 
 
 def test_default_universe_has_expected_tickers() -> None:
