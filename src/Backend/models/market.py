@@ -15,18 +15,19 @@ class AssetMetadata:
     sector: str = "UNCLASSIFIED"
     currency: str = "USD"
     exchange: str | None = None
+    avg_daily_dollar_volume: Decimal | float | int | None = None
 
 
 @dataclass(frozen=True)
 class PriceBar:
     """Single OHLCV bar for a ticker on a given trading date."""
 
-    date: date
+    as_of_date: date
     ticker: str
-    open: Decimal
-    high: Decimal
-    low: Decimal
-    close: Decimal
+    open_price: Decimal
+    high_price: Decimal
+    low_price: Decimal
+    close_price: Decimal
     volume: int = 0
 
 
@@ -36,6 +37,7 @@ class MarketSnapshot:
 
     as_of_date: date
     prices: dict[str, Decimal] = field(default_factory=dict)
-    sma_20: dict[str, Decimal | None] = field(default_factory=dict)
-    sma_50: dict[str, Decimal | None] = field(default_factory=dict)
-    volatility_20d: dict[str, Decimal | None] = field(default_factory=dict)
+    daily_returns: dict[str, float] = field(default_factory=dict)
+    sma_20: dict[str, float | None] = field(default_factory=dict)
+    sma_50: dict[str, float | None] = field(default_factory=dict)
+    volatility_20d: dict[str, float | None] = field(default_factory=dict)
