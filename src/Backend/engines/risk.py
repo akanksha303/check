@@ -172,3 +172,36 @@ class RiskEngine:
             sector_weights_pct=sector_weights_pct,
             breaches=breaches,
         )
+
+import math
+
+
+def compute_annualized_volatility(
+    returns: Iterable[Decimal | float | int],
+    trading_days: int = 252,
+) -> Decimal:
+    """Computes annualized return volatility using sample standard deviation."""
+    vals = [float(Decimal(str(r))) for r in returns]
+    if len(vals) < 2:
+        return ZERO
+    mean = sum(vals) / len(vals)
+    variance = sum((x - mean) ** 2 for x in vals) / (len(vals) - 1)
+    annualized = math.sqrt(max(variance, 0.0)) * math.sqrt(trading_days)
+    return _q(Decimal(str(annualized)), QUANT_4)
+
+
+def compute_max_drawdown(
+    equity_curve: Iterable[Decimal | float | int],
+) -> Decimal:
+    """Computes maximum drawdown as a non-negative fraction (e.g., 0.15 = 15%)."""
+    peak: Decimal | None = None
+    max_dd = ZERO
+    for point in equity_curve:
+        val = Decimal(str(point))
+        if peak is None or val > peak:
+            peak = val
+        elif peak > ZERO:
+            dd = (peak - val) / peak
+            if dd > max_dd:
+                max_dd = dd
+    return _q(max_dd, QUANT_4)
