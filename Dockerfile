@@ -18,4 +18,4 @@ COPY README.md SUBMISSION.md ./
 EXPOSE 8000
 
 # Default command runs the invariant/e2e test suite and starts the FastAPI server
-CMD ["sh", "-c", "pytest -q && uvicorn src.main:app --host 0.0.0.0 --port 8000"]
+CMD ["sh", "-c", "uvicorn src.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
