@@ -17,11 +17,15 @@ build/
 *.db
 *.sqlite
 *.sqlite3
+data/
 
 # Frontend / Node
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
+src/Frontend/node_modules/
+src/Frontend/dist/
+src/Frontend/.vite/
 npm-debug.log*
 
 # OS & IDE

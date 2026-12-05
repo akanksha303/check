@@ -7,6 +7,14 @@ from src.Backend.models.order import ExecutionOutcome
 ZERO = Decimal("0")
 
 
+def _to_decimal(value: object) -> Decimal:
+    if value is None:
+        return ZERO
+    if isinstance(value, Decimal):
+        return value
+    return Decimal(str(value))
+
+
 def execution_agent_node(
     state: AgentGraphState,
     execution_engine: ExecutionEngine,
@@ -24,7 +32,7 @@ def execution_agent_node(
     snapshot = state["snapshot"]
     as_of_date = state["as_of_date"]
     nav_history = state.get("nav_history", [])
-    daily_notional = state.get("daily_traded_notional", ZERO)
+    daily_notional = _to_decimal(state.get("daily_traded_notional", ZERO))
 
     outcomes: list[ExecutionOutcome] = []
     executed_count = 0
@@ -33,8 +41,18 @@ def execution_agent_node(
     for idx, prop in enumerate(state.get("proposals", [])):
         if prop.action not in {"BUY", "SELL"}:
             continue
-        price = snapshot.prices.get(prop.ticker)
-        if price is None or price <= ZERO:
+
+        if _to_decimal(prop.quantity) <= ZERO:
+            errors.append(f"EXECUTION_INVALID_QUANTITY:{prop.ticker}")
+            continue
+
+        raw_price = snapshot.prices.get(prop.ticker)
+        if raw_price is None:
+            errors.append(f"EXECUTION_MISSING_PRICE:{prop.ticker}")
+            continue
+
+        price = _to_decimal(raw_price)
+        if price <= ZERO:
             errors.append(f"EXECUTION_MISSING_PRICE:{prop.ticker}")
             continue
 
@@ -57,7 +75,7 @@ def execution_agent_node(
         outcomes.append(outcome)
         if outcome.transaction is not None:
             executed_count += 1
-            daily_notional += outcome.transaction.notional
+            daily_notional += _to_decimal(outcome.transaction.notional)
         else:
             rejected_count += 1
 

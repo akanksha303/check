@@ -19,6 +19,7 @@ class AgentGraphState(TypedDict, total=False):
     daily_traded_notional: Decimal
     market_regime: str
     trend_signals: dict[str, str]
+    target_allocations: dict[str, Decimal]
     proposals: list[RebalanceProposal]
     risk_assessment: RiskAssessment | None
     execution_outcomes: list[ExecutionOutcome]

@@ -14,6 +14,13 @@ class SimulationClock(BaseModel):
         return self.trading_dates[idx]
 
     @property
+    def last_processed_date(self) -> date:
+        if self.current_index <= 0:
+            return self.trading_dates[0]
+        idx = min(self.current_index - 1, len(self.trading_dates) - 1)
+        return self.trading_dates[idx]
+
+    @property
     def is_complete(self) -> bool:
         return self.current_index >= len(self.trading_dates)
 

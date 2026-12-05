@@ -45,9 +45,10 @@ def test_rejects_trade_breaching_min_cash_and_max_equity() -> None:
         client_id="CLIENT-001",
         initial_cash=Decimal("100000.00"),
         cash_balance=Decimal("25000.00"),
+        positions={"TLT": Position(ticker="TLT", quantity=Decimal("750"), avg_cost=Decimal("100.00"))},
     )
     engine = ComplianceEngine()
-    # Buying $10,000 SPY drops cash from $25,000 (25%) to $15,000 (15% < 20% min cash)
+    # Buying $10,000 SPY on $100,000 NAV drops cash from $25,000 (25%) to $15,000 (15% < 20% min cash)
     verdict = engine.evaluate_trade(
         policy=policy,
         state=state,
@@ -55,7 +56,7 @@ def test_rejects_trade_breaching_min_cash_and_max_equity() -> None:
         action="BUY",
         quantity=Decimal("25"),
         price=Decimal("400.00"),
-        prices_map={"SPY": Decimal("400.00")},
+        prices_map={"SPY": Decimal("400.00"), "TLT": Decimal("100.00")},
     )
     assert verdict.approved is False
     codes = {v.code for v in verdict.violations}
@@ -105,17 +106,18 @@ def test_approves_compliant_trade_without_mutating_state() -> None:
         cash_balance=Decimal("50000.00"),
     )
     engine = ComplianceEngine()
+    # Buying $5,000 GLD on $50,000 NAV = 10% position (within 15% cap and 25% turnover)
     verdict = engine.evaluate_trade(
         policy=policy,
         state=state,
         ticker="GLD",
         action="BUY",
-        quantity=Decimal("50"),
+        quantity=Decimal("25"),
         price=Decimal("200.00"),
         prices_map={"GLD": Decimal("200.00")},
     )
     assert verdict.approved is True
     assert verdict.violations == []
-    assert verdict.projected_cash == Decimal("40000.00")
+    assert verdict.projected_cash == Decimal("45000.00")
     assert state.cash_balance == Decimal("50000.00")
     assert state.positions == {}

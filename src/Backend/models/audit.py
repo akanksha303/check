@@ -1,71 +1,40 @@
-from __future__ import annotations
-
-from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from enum import Enum
-from typing import Any
+from decimal import Decimal
+from pydantic import BaseModel, ConfigDict, Field
 
 
-class ViolationReason(str, Enum):
-    """Standardized compliance and risk breach codes."""
+class ViolationReason(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-    MAX_SINGLE_POSITION_EXCEEDED = "MAX_SINGLE_POSITION_EXCEEDED"
-    MAX_SECTOR_CONCENTRATION_EXCEEDED = "MAX_SECTOR_CONCENTRATION_EXCEEDED"
-    MAX_GROSS_EXPOSURE_EXCEEDED = "MAX_GROSS_EXPOSURE_EXCEEDED"
-    MIN_CASH_BUFFER_BREACHED = "MIN_CASH_BUFFER_BREACHED"
-    MAX_DRAWDOWN_EXCEEDED = "MAX_DRAWDOWN_EXCEEDED"
-    INSUFFICIENT_BUYING_POWER = "INSUFFICIENT_BUYING_POWER"
-    UNSUPPORTED_ASSET = "UNSUPPORTED_ASSET"
-    POLICY_RULE_VIOLATION = "POLICY_RULE_VIOLATION"
+    code: str
+    message: str
 
 
+class ComplianceVerdict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-@dataclass
-class AuditLogEntry:
-    """Audit entry recorded during order execution, risk checks, or state transitions."""
-
+    client_id: str
+    policy_id: str
+    ticker: str
     action: str
-    actor: str = "system"
-    portfolio_id: str | None = None
-    client_id: str | None = None
-    symbol: str | None = None
-    status: str = "RECORDED"
-    reason: str | None = None
-    payload: dict[str, Any] = field(default_factory=dict)
-    entry_id: str = field(default_factory=lambda: str(uuid4()))
-    timestamp: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-
-    def to_dict(self) -> dict[str, Any]:
-        return {
-            "entry_id": self.entry_id,
-            "action": self.action,
-            "actor": self.actor,
-            "portfolio_id": self.portfolio_id,
-            "client_id": self.client_id,
-            "symbol": self.symbol,
-            "status": self.status,
-            "reason": self.reason,
-            "payload": dict(self.payload),
-            "timestamp": self.timestamp.isoformat(),
-        }
+    approved: bool
+    projected_nav: Decimal
+    projected_cash: Decimal
+    projected_cash_weight: Decimal
+    projected_equity_weight: Decimal
+    projected_position_weight: Decimal
+    violations: list[ViolationReason] = Field(default_factory=list)
 
 
-@dataclass
-class ComplianceVerdict:
-    """Result of evaluating a portfolio, rebalance, or order against rules."""
+class AuditLogEntry(BaseModel):
+    model_config = ConfigDict(extra="forbid")
 
-    passed: bool
-    approved: bool = True
-    reasons: list[ViolationReason] = field(default_factory=list)
-    violations: list[str] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
-    details: dict[str, Any] = field(default_factory=dict)
-    evaluated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-
-    def __post_init__(self) -> None:
-        if self.reasons and self.passed:
-            self.passed = False
-        if not self.passed and self.approved:
-            self.approved = False
-
-
+    audit_id: str
+    client_id: str
+    order_id: str | None = None
+    event_type: str
+    actor: str
+    approved: bool | None = None
+    reason: str
+    metadata: dict[str, str] = Field(default_factory=dict)
+    created_at: datetime = Field(default_factory=lambda: datetime.now(timezone.utc))

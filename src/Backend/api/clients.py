@@ -27,6 +27,7 @@ def create_client(payload: ClientCreateRequest, runtime: RuntimeState = Depends(
         cash_balance=registered.cash_balance,
     )
     runtime.runner.nav_histories[registered.client_id] = [registered.cash_balance]
+    runtime.runner.snapshots_by_client[registered.client_id] = []
 
     return ClientSummaryResponse(
         client_id=registered.client_id,
@@ -43,4 +44,9 @@ def create_client(payload: ClientCreateRequest, runtime: RuntimeState = Depends(
 
 @router.get("", response_model=list[ClientSummaryResponse])
 def list_clients(runtime: RuntimeState = Depends(get_runtime)) -> list[ClientSummaryResponse]:
-    return runtime.registry.summaries()
+    summaries = runtime.registry.summaries()
+    for item in summaries:
+        live_state = runtime.runner.portfolios.get(item.client_id)
+        if live_state is not None:
+            item.cash_balance = live_state.cash_balance
+    return summaries

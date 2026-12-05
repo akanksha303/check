@@ -26,7 +26,11 @@ class ComplianceEngine:
             self.equity_tickers = {
                 ticker
                 for ticker, info in DEFAULT_METADATA.items()
-                if str(info.get("asset_class", "")).lower() in {"equity", "etf"}
+                if str(info.get("asset_class", "")).lower() == "equity"
+                or (
+                    str(info.get("asset_class", "")).lower() == "etf"
+                    and str(info.get("sector", "")).lower() in {"broad equity", "technology"}
+                )
             }
 
     def evaluate_trade(
@@ -58,8 +62,10 @@ class ComplianceEngine:
                 ViolationReason(code="INVALID_PRICE", message=f"Execution price must be > 0 for {sym}, got {price}")
             )
 
-        # Current NAV calculation using latest known prices
+        # Current NAV & current weights calculation using latest known prices
         current_positions_val = ZERO
+        current_equity_val = ZERO
+        current_sym_val = ZERO
         for pos_ticker, pos in state.positions.items():
             if pos.quantity <= ZERO:
                 continue
@@ -73,7 +79,12 @@ class ComplianceEngine:
                     )
                 )
                 continue
-            current_positions_val += _q(pos.quantity * p_price, CASH_Q)
+            val = _q(pos.quantity * p_price, CASH_Q)
+            current_positions_val += val
+            if p_sym in self.equity_tickers:
+                current_equity_val += val
+            if p_sym == sym:
+                current_sym_val = val
 
         current_nav = _q(state.cash_balance + current_positions_val, CASH_Q)
         if current_nav <= ZERO:
@@ -83,6 +94,9 @@ class ComplianceEngine:
                     message=f"Current portfolio NAV ({current_nav}) is non-positive",
                 )
             )
+        current_cash_weight = _q(state.cash_balance / current_nav, WEIGHT_Q) if current_nav > ZERO else ZERO
+        current_equity_weight = _q(current_equity_val / current_nav, WEIGHT_Q) if current_nav > ZERO else ZERO
+        current_pos_weight = _q(current_sym_val / current_nav, WEIGHT_Q) if current_nav > ZERO else ZERO
 
         # 2. Restricted & allowed asset checks
         if sym in policy.restricted_tickers:
@@ -174,8 +188,8 @@ class ComplianceEngine:
         proj_equity_weight = _q(proj_equity_val / safe_nav, WEIGHT_Q)
         proj_pos_weight = _q(proj_pos_values.get(sym, ZERO) / safe_nav, WEIGHT_Q)
 
-        # 5. Enforce policy limits
-        if proj_cash_weight < policy.min_cash_weight:
+        # 5. Enforce policy limits (allow de-risking SELLs that strictly move toward compliance)
+        if proj_cash_weight < policy.min_cash_weight and (side == "BUY" or proj_cash_weight < current_cash_weight):
             violations.append(
                 ViolationReason(
                     code="MIN_CASH_VIOLATION",
@@ -186,7 +200,11 @@ class ComplianceEngine:
                 )
             )
 
-        if sym in self.equity_tickers and proj_equity_weight > policy.max_equity_weight:
+        if (
+            sym in self.equity_tickers
+            and proj_equity_weight > policy.max_equity_weight
+            and (side == "BUY" or proj_equity_weight > current_equity_weight)
+        ):
             violations.append(
                 ViolationReason(
                     code="MAX_EQUITY_VIOLATION",
@@ -197,7 +215,9 @@ class ComplianceEngine:
                 )
             )
 
-        if proj_pos_weight > policy.max_single_position_weight:
+        if proj_pos_weight > policy.max_single_position_weight and (
+            side == "BUY" or proj_pos_weight > current_pos_weight
+        ):
             violations.append(
                 ViolationReason(
                     code="MAX_POSITION_WEIGHT_VIOLATION",

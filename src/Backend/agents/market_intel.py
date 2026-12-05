@@ -23,16 +23,22 @@ def market_intel_node(state: AgentGraphState) -> AgentGraphState:
     total_evaluated = 0
 
     for ticker, price in sorted(snapshot.prices.items()):
+        if price is None or float(price) <= 0.0:
+            signals[ticker] = "INVALID_PRICE"
+            continue
+
         s20 = snapshot.sma_20.get(ticker)
         s50 = snapshot.sma_50.get(ticker)
         px = float(price)
 
         if s20 is not None and s50 is not None:
+            sma20_val = float(s20)
+            sma50_val = float(s50)
             total_evaluated += 1
-            if px > s20 and s20 >= s50:
+            if px > sma20_val and sma20_val >= sma50_val:
                 signals[ticker] = "BULLISH"
                 bullish_count += 1
-            elif px < s20 and s20 <= s50:
+            elif px < sma20_val and sma20_val <= sma50_val:
                 signals[ticker] = "BEARISH"
             else:
                 signals[ticker] = "NEUTRAL"

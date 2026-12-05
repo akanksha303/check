@@ -14,6 +14,7 @@ from src.Backend.engines.risk import RiskEngine
 from src.Backend.models.client import ClientAccount
 from src.Backend.models.order import ExecutionOutcome
 from src.Backend.models.portfolio import PortfolioState
+from src.Backend.models.risk import RiskAssessment
 from src.Backend.simulation.clock import SimulationClock
 from src.Backend.simulation.metrics import PerformanceSnapshot, SimulationSummary
 
@@ -73,7 +74,15 @@ class TwoYearSimulationRunner:
             c.client_id: [c.cash_balance] for c in self.registry.list_all()
         }
         self.snapshots: list[PerformanceSnapshot] = []
+        self.snapshots_by_client: dict[str, list[PerformanceSnapshot]] = {
+            c.client_id: [] for c in self.registry.list_all()
+        }
         self.outcomes: list[ExecutionOutcome] = []
+        self.latest_targets: dict[str, dict[str, Decimal]] = {}
+        self.latest_traces: dict[str, list[str]] = {}
+        self.latest_risk_assessments: dict[str, RiskAssessment] = {}
+        self.latest_market_regime: str = "warmup"
+        self.latest_trend_signals: dict[str, str] = {}
 
         trading_dates = self.market_engine.get_trading_dates()
         if not trading_dates:
@@ -127,29 +136,39 @@ class TwoYearSimulationRunner:
             day_outcomes = result.get("execution_outcomes", [])
             self.outcomes.extend(day_outcomes)
 
+            if result.get("target_allocations"):
+                self.latest_targets[cid] = dict(result["target_allocations"])
+            if result.get("agent_trace"):
+                self.latest_traces[cid] = list(result["agent_trace"])
+            if result.get("risk_assessment") is not None:
+                self.latest_risk_assessments[cid] = result["risk_assessment"]
+            if result.get("market_regime"):
+                self.latest_market_regime = str(result["market_regime"])
+            if result.get("trend_signals"):
+                self.latest_trend_signals = dict(result["trend_signals"])
+
+            effective_targets = targets_hint or self.latest_targets.get(cid)
             valuation = self.accounting_engine.valuate(
                 state=portfolio,
                 prices=snapshot.prices,
                 as_of_date=current_date,
-                target_allocations=targets_hint,
+                target_allocations=effective_targets,
             )
             history.append(valuation.total_nav)
 
-            self.snapshots.append(
-                PerformanceSnapshot(
-                    as_of_date=current_date,
-                    client_id=cid,
-                    total_nav=valuation.total_nav,
-                    cash_balance=valuation.cash_balance,
-                    cash_weight=valuation.cash_weight,
-                    equity_weight=valuation.equity_weight,
-                    cumulative_return=valuation.cumulative_return,
-                    max_drawdown=self.risk_engine.max_drawdown_limit
-                    if False
-                    else self._safe_drawdown(history),
-                    annualized_volatility=self._safe_vol(history),
-                )
+            snap_item = PerformanceSnapshot(
+                as_of_date=current_date,
+                client_id=cid,
+                total_nav=valuation.total_nav,
+                cash_balance=valuation.cash_balance,
+                cash_weight=valuation.cash_weight,
+                equity_weight=valuation.equity_weight,
+                cumulative_return=valuation.cumulative_return,
+                max_drawdown=self._safe_drawdown(history),
+                annualized_volatility=self._safe_vol(history),
             )
+            self.snapshots.append(snap_item)
+            self.snapshots_by_client.setdefault(cid, []).append(snap_item)
 
         if self.clock.is_complete:
             self.status = SimulationStatus.COMPLETED
@@ -187,6 +206,10 @@ class TwoYearSimulationRunner:
         for tx in executed_txs:
             client = self.registry.get(tx.client_id)
             if tx.ticker in set(client.policy.restricted_tickers):
+                violations += 1
+            if client.policy.allowed_tickers and tx.ticker not in set(client.policy.allowed_tickers):
+                violations += 1
+            if tx.cash_after < ZERO:
                 violations += 1
 
         final_navs: list[Decimal] = []

@@ -2,6 +2,7 @@ from decimal import Decimal, ROUND_HALF_UP
 
 from src.Backend.agents.state import AgentGraphState
 from src.Backend.engines.accounting import AccountingEngine, RebalanceProposal
+from src.Backend.engines.market_data import DEFAULT_METADATA
 from src.Backend.models.policy import RiskProfile
 
 ZERO = Decimal("0")
@@ -20,11 +21,13 @@ def build_target_allocations(state: AgentGraphState) -> dict[str, Decimal]:
     regime = state.get("market_regime", "mixed")
     snapshot = state["snapshot"]
 
+    restricted_set = set(policy.restricted_tickers)
+    allowed_set = set(policy.allowed_tickers) if policy.allowed_tickers else None
+
     eligible = [
         t
         for t in sorted(snapshot.prices.keys())
-        if t not in set(policy.restricted_tickers)
-        and (not policy.allowed_tickers or t in set(policy.allowed_tickers))
+        if t not in restricted_set and (allowed_set is None or t in allowed_set)
     ]
     if not eligible:
         return {"CASH": ONE}
@@ -32,13 +35,12 @@ def build_target_allocations(state: AgentGraphState) -> dict[str, Decimal]:
     # Base risk-profile allocation envelope
     if policy.risk_profile == RiskProfile.CONSERVATIVE:
         base_invested = min(policy.max_equity_weight, Decimal("0.30"))
-        cash_target = max(policy.min_cash_weight, ONE - base_invested)
     elif policy.risk_profile == RiskProfile.MODERATE:
         base_invested = min(policy.max_equity_weight, Decimal("0.60"))
-        cash_target = max(policy.min_cash_weight, ONE - base_invested)
     else:
         base_invested = min(policy.max_equity_weight, Decimal("0.85"))
-        cash_target = max(policy.min_cash_weight, ONE - base_invested)
+
+    cash_target = max(policy.min_cash_weight, ONE - base_invested)
 
     # Regime tilt (stay inside policy bounds)
     if regime == "risk_on":
@@ -46,19 +48,27 @@ def build_target_allocations(state: AgentGraphState) -> dict[str, Decimal]:
     elif regime == "risk_off":
         cash_target = min(ONE, _q_weight(cash_target + Decimal("0.05")))
 
-    investable = max(ZERO, ONE - cash_target)
+    investable = min(policy.max_equity_weight, max(ZERO, ONE - cash_target))
     per_asset = _q_weight(investable / Decimal(str(len(eligible))))
     per_asset = min(per_asset, policy.max_single_position_weight)
 
     targets: dict[str, Decimal] = {}
+    sector_totals: dict[str, Decimal] = {}
     allocated_assets = ZERO
-    for ticker in eligible:
-        if allocated_assets + per_asset <= investable + Decimal("0.0001"):
-            targets[ticker] = per_asset
-            allocated_assets += per_asset
+    if per_asset > ZERO:
+        for ticker in eligible:
+            sector = str(DEFAULT_METADATA.get(ticker, {}).get("sector", "UNCLASSIFIED"))
+            sec_used = sector_totals.get(sector, ZERO)
+            room_sector = max(ZERO, policy.max_sector_weight - sec_used)
+            room_investable = max(ZERO, investable - allocated_assets)
+            alloc = min(per_asset, room_sector, room_investable)
+            alloc = _q_weight(alloc)
+            if alloc > ZERO and allocated_assets + alloc <= investable:
+                targets[ticker] = alloc
+                allocated_assets = _q_weight(allocated_assets + alloc)
+                sector_totals[sector] = _q_weight(sec_used + alloc)
 
-    leftover_cash = max(policy.min_cash_weight, _q_weight(ONE - allocated_assets))
-    targets["CASH"] = leftover_cash
+    targets["CASH"] = max(policy.min_cash_weight, _q_weight(ONE - allocated_assets))
     return targets
 
 
@@ -87,6 +97,7 @@ def portfolio_manager_node(
     trace.append(f"portfolio_manager: generated {len(proposals)} proposals")
     return {
         **state,
+        "target_allocations": targets,
         "proposals": proposals,
         "agent_trace": trace,
         "errors": errors,

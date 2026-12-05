@@ -22,6 +22,10 @@ def _route_after_pm(state: AgentGraphState) -> str:
     return "risk_analyst"
 
 
+def _route_after_risk(state: AgentGraphState) -> str:
+    return "error_end" if state.get("errors") else "execution_agent"
+
+
 def build_portfolio_graph(
     accounting_engine: AccountingEngine | None = None,
     risk_engine: RiskEngine | None = None,
@@ -56,7 +60,14 @@ def build_portfolio_graph(
             "error_end": END,
         },
     )
-    graph.add_edge("risk_analyst", "execution_agent")
+    graph.add_conditional_edges(
+        "risk_analyst",
+        _route_after_risk,
+        {
+            "execution_agent": "execution_agent",
+            "error_end": END,
+        },
+    )
     graph.add_edge("execution_agent", END)
 
     return graph.compile()

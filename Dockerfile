@@ -9,7 +9,7 @@ WORKDIR /app
 
 COPY pyproject.toml ./
 COPY src ./src
-RUN pip install --upgrade pip && pip install .
+RUN pip install --upgrade pip && pip install ".[dev]"
 
 COPY tests ./tests
 COPY README.md SUBMISSION.md ./

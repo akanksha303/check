@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: yubi-autonomous-portfolio-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: SIMULATION_SEED
+        value: "42"
+      - key: DEFAULT_CLIENT_COUNT
+        value: "50"
+      - key: DEFAULT_TRADING_DAYS
+        value: "504"
+      - key: DATABASE_URL
+        value: "sqlite:///./data/yubi_sim.db"

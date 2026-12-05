@@ -98,6 +98,9 @@ class ExecutionEngine:
         # 1. Idempotency guard: return prior outcome without re-executing
         if ikey in self._orders_by_key or oid in self._orders_by_id:
             existing_outcome = self._orders_by_key.get(ikey)
+            if existing_outcome is None and oid in self._orders_by_id:
+                existing_order = self._orders_by_id[oid]
+                existing_outcome = self._orders_by_key.get(existing_order.idempotency_key)
             if existing_outcome is not None:
                 self._record_audit(
                     client_id=state.client_id,

@@ -38,7 +38,11 @@ class AccountingEngine:
             self.equity_tickers = {
                 ticker
                 for ticker, info in DEFAULT_METADATA.items()
-                if str(info.get("asset_class", "")).lower() in {"equity", "etf"}
+                if str(info.get("asset_class", "")).lower() == "equity"
+                or (
+                    str(info.get("asset_class", "")).lower() == "etf"
+                    and str(info.get("sector", "")).lower() in {"broad equity", "technology"}
+                )
             }
 
     def valuate(
