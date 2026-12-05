@@ -1,0 +1,26 @@
+
+name: Yubi Docker Verification
+
+on:
+  workflow_dispatch:
+
+jobs:
+  docker-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        run: docker build --pull -t yubi-portfolio .
+
+      - name: Run automated tests
+        run: docker run --rm yubi-portfolio pytest -q
+
+      - name: Run full simulation
+        run: |
+          timeout 180s docker run --rm yubi-portfolio \
+            python -m src.Backend.simulation.cli \
+            --clients 50 --days 504 --seed 42
