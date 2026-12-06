@@ -1,42 +1,74 @@
-Submission Header: Problem 05 – Autonomous Portfolio Management System (50-Client Multi-Agent Simulation)
-Candidate Name: Akanksha Tripathi
-Institution & Roll Identifier: VIT Bhopal University | [Your Roll Number]
-GitHub Repository Link: https://github.com/akanksha303/yubi-challenge-
-Target Commit Hash: [Exact 7-to-40 character SHA]
+# CapitalMind — Autonomous Portfolio Management System
 
-1. Problem Definition
-Autonomous wealth management requires orchestrating continuous, personalized portfolio decisions across 50 heterogeneous client mandates over a two-year (504-trading-day) horizon with zero compliance breaches or unsuitable trades. When probabilistic agents operate over volatile markets, subtle engineering failures—look-ahead price leakage, binary floating-point drift, duplicate order fills, or policy overrides—can corrupt client ledgers. The challenge is guaranteeing deterministic policy enforcement, full auditability, and reproducible sub-three-minute execution.
+* **Problem:** Problem 5 – Autonomous Portfolio Management System
+* **Candidate Name:** Akanksha Tripathi
+* **Institution & Roll Identifier:** VIT Bhopal University | `23BCE10062`
+* **GitHub Repository:** https://github.com/akanksha303/yubi-challenge-capitalmind
+* **Target Commit Hash:** `[Enter exact commit hash]`
 
-2. Solution Approach with Use Case
-From an operator's perspective, the system initializes 50 distinct client accounts with validated risk profiles (Conservative, Moderate, Aggressive), capital bases, cash floors, equity ceilings, and restricted asset lists:
-1. Point-in-time market bars and technical indicators (SMA-20, SMA-50, 20-day annualized volatility) are loaded with strict `date <= as_of_date` isolation.
-2. Each virtual trading day, a LangGraph workflow runs per client: Market Intelligence classifies the regime (`risk_on`, `mixed`, `risk_off`), Portfolio Manager computes sector-capped target weights and drift-triggered rebalance proposals, Risk Analyst evaluates pre-trade exposure, and Execution Agent submits orders.
-3. Every proposed trade passes through deterministic `RiskEngine` and `ComplianceEngine` gates before atomic `ExecutionEngine` settlement.
-4. Operators can also run live stress-test shocks (`-20%` / `-35%`), test adversarial orders, and export CSV/JSON audit proofs.
-Trade-off & Rationale: Stripping LLM/agent authority from final execution sacrifices agent autonomy over fills, but guarantees 100% policy compliance even under adversarial or malformed proposals.
+---
 
-3. User Interface Design
-A React, TypeScript, Tailwind CSS, and Recharts operational console (`CapitalMind`) connects to FastAPI endpoints. Across four focused tabs—**Overview**, **50 Mandates**, **Orchestration & Stress**, and **Compliance & Export**—operators inspect two-year NAV trajectories, actual-vs-target allocations, LangGraph agent traces, live market regime signals, stress-test shock results, and filterable CSV/JSON audit trails.
+### 1. Problem Definition
+CapitalMind automates portfolio management across **50 independent client accounts** over a **504-trading-day (two-year)** horizon. Each client operates under distinct capital constraints, risk appetites, sector caps, cash floors, turnover limits, and restricted ticker lists. The core challenge is enabling autonomous daily investment decisions across shifting market regimes while guaranteeing strict client isolation, exact financial consistency, and **zero executed compliance violations**.
 
-4. System Architecture & Technical Approach
-Portfolio accounting is formulated in exact `decimal.Decimal` (`ROUND_HALF_UP`) so Net Asset Value ($\text{NAV}_t = C_t + \sum_i q_{i,t} P_{i,t}$) and weights ($w_{i,t} = q_{i,t} P_{i,t} / \text{NAV}_t$) reconcile without floating-point drift.
-- **Pydantic v2 (`ConfigDict(extra="forbid")`)** enforces schema and policy invariants at construction ($\text{min\_cash} + \text{max\_equity} \le 1$, disjoint allowed/restricted tickers).
-- **LangGraph `StateGraph`** orchestrates typed transitions (`market_intel` $\rightarrow$ `portfolio_manager` $\rightarrow$ `risk_analyst` $\rightarrow$ `execution_agent`) with conditional error exits.
-- **FastAPI + SQLAlchemy 2.0** exposes REST endpoints (including chunked 30-day batch execution for cloud timeouts) and persists clients, policies, holdings, orders, transactions, and audit logs across SQLite or PostgreSQL.
+### 2. Solution Approach & Use Case
+CapitalMind separates probabilistic agent reasoning from deterministic financial execution. Using reproducible synthetic OHLCV market data (`seed=42`), the system processes each client independently per trading day through a seven-step pipeline:
+1. **Market Ingestion:** `MarketDataEngine` loads point-in-time historical bars (`date <= as_of_date`) and computes technical indicators (`SMA-20`, `SMA-50`, and `20-day annualized volatility`).
+2. **Market Intelligence Agent:** Evaluates ticker trends and classifies the broader market regime (`risk_on`, `mixed`, `risk_off`, or `warmup`).
+3. **Portfolio Manager Agent:** Proposes mandate-bounded target weights and generates rebalancing trades (`SELL` before `BUY`) when drift exceeds `2%`.
+4. **Risk Assessment Agent:** Evaluates portfolio concentration, sector exposure, drawdown, volatility, and liquidity.
+5. **Execution Agent:** Routes eligible trade proposals with deterministic idempotency keys to the execution engine.
+6. **Deterministic Validation:** `RiskEngine` and `ComplianceEngine` independently verify every order against mandate limits before settlement.
+7. **Atomic Settlement:** `ExecutionEngine` updates cash and holdings atomically via `AccountingEngine` and writes an immutable audit log.
 
-5. Invariants, Concurrency & Edge Conditions
-Non-negotiable invariants enforced in code and verified in `tests/`:
-- **Zero Executed Compliance Violations:** Post-trade cash, equity weight, single-position cap, daily turnover, and restricted tickers are verified prior to fill, while permitting strictly risk-reducing sells during market drift.
-- **Non-Negative Cash & Holdings:** Cash and share quantities never drop below zero; failed settlements roll back atomically.
-- **Order Idempotency:** Duplicate `idempotency_key` or `order_id` submissions are suppressed and audit-logged without double-fills.
-- **Client Isolation:** Deep-copied per-client state prevents cross-mandate mutation.
-- **Adversarial Edge Cases:** Tested against burst duplicate orders, restricted-ticker injection, oversized cash-drain orders, NaN/duplicate market bars, and missing price snapshots.
+**Design Trade-off:** Restricting agents to trade *proposals* while vesting settlement authority exclusively in deterministic engines sacrifices unrestricted agent autonomy in favor of guaranteed policy safety and auditability.
 
-6. Empirical Benchmarks & Performance Metrics
-Evaluated on Python 3.12 with deterministic seed `42` across a 10-asset universe (`SPY`, `QQQ`, `TLT`, `GLD`, `AAPL`, `MSFT`, `NVDA`, `JPM`, `XOM`, `VNQ`) and 50 mandates:
-- **Throughput & Latency:** The 50-client × 120-day benchmark runs within a strict `< 30s` test budget, scaling linearly across the 504-day horizon well inside the 3-minute evaluation ceiling.
-- **Invariant Parity:** `0` executed compliance violations, `0` duplicate fills, and exact `total_nav == cash_balance + positions_value` parity across all evaluated snapshots.
+### 3. User Interface Design
+A **React + TypeScript + Vite** dashboard provides four operational views:
+* **Overview:** Fleet-wide performance summaries, NAV trajectories, and key risk metrics.
+* **50 Mandates:** Per-client holdings, target vs. actual allocations, and individual returns.
+* **Orchestration & Stress:** Simulation playback controls, shock testing, and live execution monitoring.
+* **Compliance & Export:** Rejected/approved order logs, violation tracking, and downloadable CSV audit reports.
 
+### 4. System Architecture & Technical Approach
+* **Stack:** Python 3.12, FastAPI, Pydantic v2, LangGraph, SQLite (via SQLAlchemy), and React + TypeScript.
+* **Core Engines:** `MarketDataEngine`, `AccountingEngine`, `RiskEngine`, `ComplianceEngine`, and `ExecutionEngine`.
+* **Financial Precision:** All monetary figures, share quantities, and weights use Python `decimal.Decimal` with explicit `ROUND_HALF_UP` rounding to eliminate floating-point drift. Key formulations include:
+  * **Net Asset Value:** $NAV_t = C_t + \sum_i q_{i,t}P_{i,t}$
+  * **Portfolio Weight & Drift:** $w_{i,t} = \frac{q_{i,t}P_{i,t}}{NAV_t}$, $\quad d_{i,t} = w_{i,t} - w_i^{\text{target}}$
+  * **Daily Return:** $r_t = \frac{P_t - P_{t-1}}{P_{t-1}}$
+
+The simulation can be triggered via FastAPI routers or run standalone via CLI:
+```bash
+python -m src.Backend.simulation.cli --clients 50 --days 504 --seed 42
+```
+
+### 5. Invariants & Verification
+The automated `pytest` suite enforces seven core invariants across unit, integration, and adversarial edge-case tests (duplicate orders, restricted tickers, cash overdraws, and malformed market bars):
+* **Compliance Safety:** Zero executed trades violate client mandates.
+* **Accounting Integrity:** Cash and share balances remain non-negative; failed settlements roll back cleanly.
+* **Order Idempotency:** Repeated `idempotency_key` submissions never trigger duplicate fills.
+* **Client Isolation:** Account states and policy objects share no mutable references.
+* **Execution Integrity & Deterministic Controls:** Rejected orders never settle, and agents cannot bypass validation gates.
+* **Auditability:** Every approved and rejected order is persisted for full traceability.
+
+### 6. Empirical Benchmarks (50 Clients × 504 Days, Seed 42)
+| Metric | Observed Result |
+| :--- | :--- |
+| **Client Accounts / Trading Days** | 50 accounts / 504 days |
+| **Orders Evaluated / Executed / Rejected** | 1,578 / 980 / 598 |
+| **Executed Compliance Violations** | **0** |
+| **Mean Cumulative Return** | **7.38%** |
+| **Average Final NAV** | **303,627.39** |
+| **Simulation Runtime & Invariants** | 555.3 seconds (All verified) |
+
+*(Note: Metrics reflect a single deterministic synthetic benchmark rather than live market returns.)*
+
+### 7. Trade-Offs & Scalability Limits
+SQLite provides zero-configuration, reproducible persistence for single-node evaluation, though sequential client execution and SQLite write locks limit high-concurrency throughput. Scaling to 10× volume in production would replace SQLite with **PostgreSQL**, introduce **Redis** and **Celery** for parallel per-client task execution, and scale stateless **FastAPI** workers behind a load balancer.
+
+### 8. AI Assistance Audit Log
+AI coding assistants were used to explore portfolio workflow architectures, boilerplate schemas, and test scenarios. During review, an AI-drafted compliance rule was found to block partial de-risking `SELL` orders whenever market appreciation pushed an existing position above its maximum weight cap. The logic was corrected to permit risk-reducing sells while strictly enforcing restricted-ticker and turnover rules. All final logic was manually verified against project invariants.
 7. Trade-Off Analysis & Scalability Limits
 Sequential per-client execution per trading day guarantees deterministic state isolation and trivial rollback semantics at 50 clients, at the cost of single-core CPU utilization. At 10× scale (500+ clients or tick-level bars), sequential LangGraph invocations and single-process memory become bottlenecks. Remediation: shard clients across worker processes by `client_id` (mandates share zero mutable state), vectorize indicator computation in NumPy/Polars, and batch asynchronous PostgreSQL writes per day.
 
