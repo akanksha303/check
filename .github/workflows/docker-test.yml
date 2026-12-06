@@ -1,26 +1,25 @@
-
-name: Yubi Docker Verification
+name: Mandate Verification CI
 
 on:
-  workflow_dispatch:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
 
 jobs:
-  docker-test:
+  verify-mandates:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 5
 
     steps:
-      - name: Checkout code
+      - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Build Docker image
-        run: docker build --pull -t yubi-portfolio .
+      - name: Build Docker image (Mandate 2)
+        run: docker build --no-cache -t yubi-portfolio .
 
-      - name: Run automated tests
-        run: docker run --rm yubi-portfolio pytest -q
+      - name: Run Invariant Test Suite Offline (Mandate 3)
+        run: docker run --rm --network none yubi-portfolio pytest -v
 
-      - name: Run full simulation
-        run: |
-          timeout 180s docker run --rm yubi-portfolio \
-            python -m src.Backend.simulation.cli \
-            --clients 50 --days 504 --seed 42
+      - name: Run 50-Client x 504-Day Simulation Offline (Mandates 1 & 4)
+        run: docker run --rm --network none yubi-portfolio python -m src.Backend.simulation.cli --clients 50 --days 504 --seed 42
