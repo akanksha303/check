@@ -260,10 +260,7 @@ export function App() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => {
-                      setActiveTab(item.id as TabKey);
-                      document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-                    }}
+                    onClick={() => setActiveTab(item.id as TabKey)}
                     className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                       active
                         ? "bg-blush text-coral font-semibold"
@@ -465,10 +462,7 @@ export function App() {
             <button
               key={t.id}
               type="button"
-              onClick={() => {
-                setActiveTab(t.id as TabKey);
-                document.getElementById(`section-${t.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-              }}
+              onClick={() => setActiveTab(t.id as TabKey)}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${
                 activeTab === t.id ? "bg-coral text-white" : "bg-mist text-muted"
               }`}
@@ -478,29 +472,29 @@ export function App() {
           ))}
         </div>
 
-        {/* Enterprise Scrolling Sections */}
-        <section id="section-overview" className="scroll-mt-24">
+        {/* Active Tab View */}
+        {activeTab === "overview" && (
           <OverviewView
             detail={detail}
             compliance={compliance}
             selectedClientId={selectedClientId}
           />
-        </section>
+        )}
 
-        <section id="section-clients" className="scroll-mt-24 pt-4 border-t border-slate-200/70">
+        {activeTab === "clients" && (
           <ClientsAndPolicyView
             fleet={fleet}
             selectedClientId={selectedClientId}
             onSelectClient={(cid) => {
               setSelectedClientId(cid);
-              document.getElementById("section-overview")?.scrollIntoView({ behavior: "smooth", block: "start" });
+              setActiveTab("overview");
             }}
             onCreateClient={handleCreateClient}
             busy={busy}
           />
-        </section>
+        )}
 
-        <section id="section-simulation" className="scroll-mt-24 pt-4 border-t border-slate-200/70">
+        {activeTab === "simulation" && (
           <SimulationControlView
             simSummary={simSummary}
             market={market}
@@ -511,9 +505,9 @@ export function App() {
             onReset={handleResetSimulation}
             onStressTest={handleStressTest}
           />
-        </section>
+        )}
 
-        <section id="section-compliance" className="scroll-mt-24 pt-4 border-t border-slate-200/70">
+        {activeTab === "compliance" && (
           <ComplianceAuditView
             selectedClientId={selectedClientId}
             clients={clients}
@@ -522,7 +516,7 @@ export function App() {
             onTestOrder={handleTestOrder}
             busy={busy}
           />
-        </section>
+        )}
       </main>
 
       <footer className="border-t border-slate-200/80 bg-mist/60 mt-10">
