@@ -1,25 +1,19 @@
 <div align="center">
 
-<img src="docs/banner.png" alt="CapitalMind – Autonomous Portfolio Management System" width="100%"/>
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:C2410C,50:EA580C,100:F97316&height=180&section=header&text=CapitalMind&fontSize=48&fontColor=ffffff&fontAlignY=45&desc=Autonomous%20Portfolio%20Management%20System&descAlignY=68&descSize=16" width="100%"/>
 
 <br/>
 
-![Python](https://img.shields.io/badge/Python-3.12-EA580C?style=for-the-badge&logo=python&logoColor=white)
-![LangGraph](https://img.shields.io/badge/LangGraph-4--Node%20Graph-F97316?style=for-the-badge)
-![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-D97706?style=for-the-badge&logo=fastapi&logoColor=white)
-![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-EA580C?style=for-the-badge)
-![Database](https://img.shields.io/badge/DB-SQLite%20%7C%20PostgreSQL-B45309?style=for-the-badge&logo=postgresql&logoColor=white)
-![React + TS](https://img.shields.io/badge/React%20%2B%20TS-Recharts-F59E0B?style=for-the-badge&logo=react&logoColor=black)
-![Docker](https://img.shields.io/badge/Docker-one%20command-C2410C?style=for-the-badge&logo=docker&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-unit%20%C2%B7%20invariant%20%C2%B7%20e2e-success?style=for-the-badge)
-
-**Yubi Engineering Challenge · Problem 05 · Autonomous Portfolio Management System**
-
-[The Problem](#-1--the-problem) · [Features](#-2--features) · [Quick Start](#-3--quick-start) · [How It Works](#-4--how-it-works) · [Math](#-5--mathematics-and-financial-logic) · [API & CLI](#-7--api--cli) · [UI](#-8-%EF%B8%8F-user-interface) · [Invariants](#-9-%EF%B8%8F-invariants--tests) · [Deploy](#-13-%EF%B8%8F-deployment)
+![Python](https://img.shields.io/badge/Python-3.12-EA580C?style=flat-square&logo=python&logoColor=white)
+![LangGraph](https://img.shields.io/badge/LangGraph-4--Node%20Graph-F97316?style=flat-square)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-D97706?style=flat-square&logo=fastapi&logoColor=white)
+![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-EA580C?style=flat-square)
+![Database](https://img.shields.io/badge/DB-SQLite%20%7C%20PostgreSQL-B45309?style=flat-square&logo=postgresql&logoColor=white)
+![React + TS](https://img.shields.io/badge/React%20%2B%20TS-Recharts-F59E0B?style=flat-square&logo=react&logoColor=black)
+![Docker](https://img.shields.io/badge/Docker-one%20command-C2410C?style=flat-square&logo=docker&logoColor=white)
+![Tests](https://img.shields.io/badge/tests-unit%20%C2%B7%20invariant%20%C2%B7%20e2e-success?style=flat-square)
 
 </div>
-
----
 
 # CapitalMind – Autonomous Portfolio Management System
 
@@ -70,20 +64,6 @@ make docker-run
 # or directly:
 docker build -t yubi-portfolio . && docker run --rm yubi-portfolio python -m src.Backend.simulation.cli
 ```
-
-<details>
-<summary><b>🪟 Windows (PowerShell) Docker & Local Equivalents</b></summary>
-
-```powershell
-# Run Docker simulation
-docker build -t yubi-portfolio .
-docker run --rm yubi-portfolio python -m src.Backend.simulation.cli
-
-# Start Backend API locally on Windows PowerShell
-python -m uvicorn src.Backend.main:app --host 0.0.0.0 --port 8000 --reload
-```
-
-</details>
 
 ### Run Automated Tests
 ```bash
@@ -161,12 +141,10 @@ All monetary values (`0.01`), share quantities (`0.0001`), and portfolio weights
 
 ## 6. Design Decisions & Trade-offs
 
-| Decision | Why | Trade-off |
-| :--- | :--- | :--- |
-| **Deterministic Safety Core vs. Agent Autonomy** | Agents propose trades, but only `RiskEngine` and `ComplianceEngine` can approve settlement. | Sacrifices agent autonomy over fills in exchange for guaranteed policy enforcement. |
-| **`Decimal` Arithmetic vs. `float`** | Using `decimal.Decimal` avoids binary floating-point drift near boundary constraints (e.g., `min_cash_weight + max_equity_weight <= 1`). | Minor CPU cost compared to raw floats. |
-| **Synthetic Market Data vs. Live Feeds** | `generate_synthetic_history` (seed `42`) is the default so evaluation runs are 100% reproducible and offline-safe (`MarketDataEngine.fetch_yfinance` is available optionally). | No real-money brokerage integration is included. |
-| **Chunked Simulation Execution in UI** | The frontend chunks full 504-day runs into 30-day `POST /simulation/start` batches. | Prevents HTTP request timeouts on cloud deployments (such as Render free tier). |
+- **Deterministic Safety Core vs. Agent Autonomy:** Agents propose trades, but only `RiskEngine` and `ComplianceEngine` can approve settlement. This sacrifices agent autonomy over fills in exchange for guaranteed policy enforcement.
+- **`Decimal` Arithmetic vs. `float`:** Using `decimal.Decimal` avoids binary floating-point drift near boundary constraints (e.g., `min_cash_weight + max_equity_weight <= 1`) at a minor CPU cost compared to raw floats.
+- **Synthetic Market Data vs. Live Feeds:** `generate_synthetic_history` (seed `42`) is the default so evaluation runs are 100% reproducible and offline-safe. `MarketDataEngine.fetch_yfinance` is available for optional historical downloads. No real-money brokerage integration is included.
+- **Chunked Simulation Execution in UI:** The frontend chunks full 504-day runs into 30-day `POST /simulation/start` batches so cloud deployments (such as Render free tier) do not hit HTTP request timeouts.
 
 ---
 
@@ -273,45 +251,25 @@ yubi-challenge-/
 
 ## 13. ☁️ Deployment
 
-<details>
-<summary><b>Deploy Backend on Render (Docker)</b></summary>
-
-- Deployed via the root `Dockerfile` and `render.yaml` with health check `/health`.
-- `config.py` normalizes `postgres://` DSNs for SQLAlchemy and defaults to local SQLite if `DATABASE_URL` is unset.
-- `main.py` configures CORS for `CORS_ORIGINS` and `*.vercel.app` origins.
-
-</details>
-
-<details>
-<summary><b>Deploy Frontend on Vercel</b></summary>
-
-- Deployed from `src/Frontend` (`npm run build`, output `dist`, SPA rewrites in `vercel.json`).
-- Set `VITE_API_BASE_URL` to your Render backend URL, or configure it at runtime via **Configure API** in the header.
-
-</details>
+- **Backend (Render):** Deployed via the root `Dockerfile` and `render.yaml` with health check `/health`. `config.py` normalizes `postgres://` DSNs for SQLAlchemy and defaults to local SQLite if `DATABASE_URL` is unset. `main.py` configures CORS for `CORS_ORIGINS` and `*.vercel.app` origins.
+- **Frontend (Vercel):** Deployed from `src/Frontend` (`npm run build`, output `dist`, SPA rewrites in `vercel.json`). Set `VITE_API_BASE_URL` to your Render backend URL, or configure it at runtime via **Configure API** in the header.
 
 ---
 
 ## 14. 🧰 Troubleshooting
 
-| Problem | Fix |
-| :--- | :--- |
-| **`Failed to fetch` / CORS error on Vercel** | Ensure the Render service is awake (free-tier cold starts take ~30–50s), `VITE_API_BASE_URL` has no trailing slash, and `CORS_ORIGINS` includes your Vercel domain. |
-| **Empty `DATABASE_URL` error** | `config.py` automatically falls back to `sqlite:///./data/yubi_sim.db` when `DATABASE_URL` is blank. |
-| **Simulation already completed** | Click **Reset Simulation** in the **Orchestration & Stress** tab (or `POST /simulation/reset`) to start a fresh run from Day 0. |
+- **`Failed to fetch` / CORS error on Vercel:** Ensure the Render service is awake (free-tier cold starts take ~30–50s), `VITE_API_BASE_URL` has no trailing slash, and `CORS_ORIGINS` includes your Vercel domain.
+- **Empty `DATABASE_URL` error:** `config.py` automatically falls back to `sqlite:///./data/yubi_sim.db` when `DATABASE_URL` is blank.
+- **Simulation already completed:** Click **Reset Simulation** in the **Orchestration & Stress** tab (or `POST /simulation/reset`) to start a fresh run from Day 0.
 
 ---
 
 ## 15. 🤖 AI Assistance
 
-AI coding assistants were used for architectural scaffolding, Pydantic/SQLAlchemy boilerplate, and test-case brainstorming. All generated logic was reviewed and verified against domain invariants; specific diagnosed flaws and fixes are documented in [`SUBMISSION.md`](SUBMISSION.md).
-
----
+AI coding assistants were used for architectural scaffolding, Pydantic/SQLAlchemy boilerplate, and test-case brainstorming. All generated logic was reviewed and verified against domain invariants; specific diagnosed flaws and fixes are documented in `SUBMISSION.md`.
 
 <div align="center">
 
-**Built for the Yubi Engineering Challenge · Problem 05**
-
-*Autonomous portfolio decisions, deterministic compliance to the last basis point.*
+<img src="https://capsule-render.vercel.app/api?type=waving&color=0:F97316,50:EA580C,100:C2410C&height=120&section=footer" width="100%"/>
 
 </div>
