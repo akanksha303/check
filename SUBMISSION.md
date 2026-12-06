@@ -4,7 +4,7 @@
 * **Candidate Name:** Akanksha Tripathi
 * **Institution & Roll Identifier:** VIT Bhopal University | `23BCE10062`
 * **GitHub Repository:** https://github.com/akanksha303/yubi-challenge-capitalmind
-* **Target Commit Hash:** `[Enter exact commit hash]`
+* **Target Commit Hash:** `5c7b6481a1b76536ecab393d0866d00ee3b87e5`
 
 ---
 
