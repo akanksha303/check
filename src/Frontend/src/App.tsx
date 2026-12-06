@@ -113,8 +113,22 @@ export function App() {
     try {
       setBusy(true);
       setError(null);
-      const summary = await apiClient.startSimulation(maxSteps);
-      setSimSummary(summary);
+      if (maxSteps !== undefined) {
+        const summary = await apiClient.startSimulation(maxSteps);
+        setSimSummary(summary);
+      } else {
+        // Chunk full-horizon runs into 30-day batches so Render free-tier HTTP requests never time out
+        let current = await apiClient.getCurrentSimulation();
+        setSimSummary(current);
+        while (
+          current.status !== "COMPLETED" &&
+          current.status !== "PAUSED" &&
+          current.trading_days_processed < current.total_trading_days
+        ) {
+          current = await apiClient.startSimulation(30);
+          setSimSummary(current);
+        }
+      }
       await refreshAll(selectedClientId);
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "Simulation run failed");
@@ -233,12 +247,12 @@ export function App() {
               </div>
             </div>
 
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-1">
               {[
                 { id: "overview", label: "Overview", icon: Activity },
-                { id: "clients", label: `50 Mandates`, icon: Users },
-                { id: "simulation", label: "Orchestration & Market", icon: Layers },
-                { id: "compliance", label: "Compliance & Audit", icon: ShieldCheck },
+                { id: "clients", label: "50 Mandates", icon: Users },
+                { id: "simulation", label: "Orchestration & Stress", icon: Layers },
+                { id: "compliance", label: "Compliance & Export", icon: ShieldCheck },
               ].map((item) => {
                 const Icon = item.icon;
                 const active = activeTab === item.id;
@@ -246,14 +260,17 @@ export function App() {
                   <button
                     key={item.id}
                     type="button"
-                    onClick={() => setActiveTab(item.id as TabKey)}
-                    className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-sm font-medium transition ${
+                    onClick={() => {
+                      setActiveTab(item.id as TabKey);
+                      document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition ${
                       active
                         ? "bg-blush text-coral font-semibold"
                         : "text-muted hover:text-ink hover:bg-mist"
                     }`}
                   >
-                    <Icon className="w-4 h-4" />
+                    <Icon className="w-3.5 h-3.5 shrink-0" />
                     {item.label}
                   </button>
                 );
@@ -261,11 +278,11 @@ export function App() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setApiModalOpen(true)}
-              className={`inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1.5 rounded-full border transition ${
+              className={`inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1.5 rounded-full border whitespace-nowrap transition ${
                 isConnected
                   ? "bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100"
                   : "bg-amber-50 text-amber-800 border-amber-200 hover:bg-amber-100"
@@ -273,38 +290,38 @@ export function App() {
               title={`API: ${getApiBaseUrl() || "Not set"} — click to configure`}
             >
               <span
-                className={`h-2 w-2 rounded-full ${
+                className={`h-2 w-2 rounded-full shrink-0 ${
                   isConnected ? "bg-emerald-500" : "bg-amber-500"
                 }`}
               />
               <span className="hidden sm:inline">{isConnected ? "Engine Online" : "Configure API"}</span>
-              <Settings2 className="w-3 h-3 opacity-70" />
+              <Settings2 className="w-3 h-3 opacity-70 shrink-0" />
             </button>
 
             <button
               type="button"
               disabled={busy || simSummary?.status === "COMPLETED"}
               onClick={() => handleRunBatch(30)}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-coral text-white hover:bg-coralDark disabled:opacity-50 transition shadow-sm"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-coral text-white hover:bg-coralDark disabled:opacity-50 transition shadow-sm"
             >
-              <Play className="w-3.5 h-3.5" /> Step 30d
+              <Play className="w-3.5 h-3.5 shrink-0" /> Step 30d
             </button>
             <button
               type="button"
               disabled={busy || simSummary?.status === "COMPLETED"}
               onClick={() => handleRunBatch()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-ink text-white hover:bg-slate-800 disabled:opacity-50 transition"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-ink text-white hover:bg-slate-800 disabled:opacity-50 transition"
             >
-              <RotateCcw className="w-3.5 h-3.5" /> Run 504d
+              <RotateCcw className="w-3.5 h-3.5 shrink-0" /> Run 504d
             </button>
             {simSummary?.status === "PAUSED" ? (
               <button
                 type="button"
                 disabled={busy}
                 onClick={handleResumeSimulation}
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50 transition"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold whitespace-nowrap bg-emerald-700 text-white hover:bg-emerald-800 disabled:opacity-50 transition"
               >
-                <Play className="w-3.5 h-3.5" /> Resume
+                <Play className="w-3.5 h-3.5 shrink-0" /> Resume
               </button>
             ) : (
               simSummary &&
@@ -313,9 +330,9 @@ export function App() {
                   type="button"
                   disabled={busy}
                   onClick={handlePauseSimulation}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-medium border border-slate-300 text-ink hover:bg-mist disabled:opacity-50 transition"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap border border-slate-300 text-ink hover:bg-mist disabled:opacity-50 transition"
                 >
-                  <Pause className="w-3.5 h-3.5" /> Pause
+                  <Pause className="w-3.5 h-3.5 shrink-0" /> Pause
                 </button>
               )
             )}
@@ -448,7 +465,10 @@ export function App() {
             <button
               key={t.id}
               type="button"
-              onClick={() => setActiveTab(t.id as TabKey)}
+              onClick={() => {
+                setActiveTab(t.id as TabKey);
+                document.getElementById(`section-${t.id}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+              }}
               className={`px-3.5 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${
                 activeTab === t.id ? "bg-coral text-white" : "bg-mist text-muted"
               }`}
@@ -458,29 +478,29 @@ export function App() {
           ))}
         </div>
 
-        {/* Active View */}
-        {activeTab === "overview" && (
+        {/* Enterprise Scrolling Sections */}
+        <section id="section-overview" className="scroll-mt-24">
           <OverviewView
             detail={detail}
             compliance={compliance}
             selectedClientId={selectedClientId}
           />
-        )}
+        </section>
 
-        {activeTab === "clients" && (
+        <section id="section-clients" className="scroll-mt-24 pt-4 border-t border-slate-200/70">
           <ClientsAndPolicyView
             fleet={fleet}
             selectedClientId={selectedClientId}
             onSelectClient={(cid) => {
               setSelectedClientId(cid);
-              setActiveTab("overview");
+              document.getElementById("section-overview")?.scrollIntoView({ behavior: "smooth", block: "start" });
             }}
             onCreateClient={handleCreateClient}
             busy={busy}
           />
-        )}
+        </section>
 
-        {activeTab === "simulation" && (
+        <section id="section-simulation" className="scroll-mt-24 pt-4 border-t border-slate-200/70">
           <SimulationControlView
             simSummary={simSummary}
             market={market}
@@ -491,9 +511,9 @@ export function App() {
             onReset={handleResetSimulation}
             onStressTest={handleStressTest}
           />
-        )}
+        </section>
 
-        {activeTab === "compliance" && (
+        <section id="section-compliance" className="scroll-mt-24 pt-4 border-t border-slate-200/70">
           <ComplianceAuditView
             selectedClientId={selectedClientId}
             clients={clients}
@@ -502,8 +522,19 @@ export function App() {
             onTestOrder={handleTestOrder}
             busy={busy}
           />
-        )}
+        </section>
       </main>
+
+      <footer className="border-t border-slate-200/80 bg-mist/60 mt-10">
+        <div className="max-w-[1440px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-muted">
+          <span className="font-semibold text-ink">
+            Mandate<span className="text-coral">OS</span> · Autonomous Portfolio Management System
+          </span>
+          <span className="font-mono">
+            50 Client Mandates · 504-Day Horizon · Deterministic Decimal &amp; Compliance Core
+          </span>
+        </div>
+      </footer>
 
       <EngineConnectionModal
         open={apiModalOpen}
