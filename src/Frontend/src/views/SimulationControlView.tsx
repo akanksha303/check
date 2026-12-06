@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { Play, Pause, RotateCcw, FastForward, RefreshCw } from "lucide-react";
-import { MarketLatestResponse, SimulationSummary } from "../types/api";
+import { Play, Pause, RotateCcw, FastForward, RefreshCw, Zap, ShieldCheck } from "lucide-react";
+import { MarketLatestResponse, SimulationSummary, StressTestResponse } from "../types/api";
 
 interface SimulationControlViewProps {
   simSummary: SimulationSummary | null;
@@ -10,6 +10,7 @@ interface SimulationControlViewProps {
   onPause: () => void;
   onResume: () => void;
   onReset: (opts?: { seed?: number; client_count?: number; trading_days?: number }) => void;
+  onStressTest: (shockPct: number, steps: number) => Promise<StressTestResponse>;
 }
 
 export function SimulationControlView({
@@ -20,10 +21,23 @@ export function SimulationControlView({
   onPause,
   onResume,
   onReset,
+  onStressTest,
 }: SimulationControlViewProps) {
   const [seed, setSeed] = useState("42");
   const [clientCount, setClientCount] = useState("50");
   const [tradingDays, setTradingDays] = useState("504");
+  const [stressResult, setStressResult] = useState<StressTestResponse | null>(null);
+  const [stressError, setStressError] = useState<string | null>(null);
+
+  async function triggerStress(shockPct: number, steps = 5) {
+    setStressError(null);
+    try {
+      const res = await onStressTest(shockPct, steps);
+      setStressResult(res);
+    } catch (err: unknown) {
+      setStressError(err instanceof Error ? err.message : "Stress test failed");
+    }
+  }
 
   const progress =
     simSummary && simSummary.total_trading_days > 0
@@ -201,6 +215,66 @@ export function SimulationControlView({
           >
             <RefreshCw className="w-3.5 h-3.5" /> Reset Simulation
           </button>
+        </div>
+
+        {/* Portfolio Stress-Test Presets */}
+        <div className="pt-4 border-t border-slate-200/80 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="text-xs font-mono font-bold text-coral inline-flex items-center gap-1">
+                <Zap className="w-3.5 h-3.5" /> ADVERSARIAL STRESS-TEST PRESETS
+              </span>
+              <p className="text-xs text-muted mt-0.5">
+                Inject a synthetic market shock into upcoming trading days to verify zero compliance breaches under extreme stress.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={busy || simSummary?.status === "COMPLETED"}
+                onClick={() => triggerStress(-0.2, 5)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-blush text-coralDark border border-coral/30 hover:bg-coral/15 disabled:opacity-50 transition"
+              >
+                -20% Market Crash (5d)
+              </button>
+              <button
+                type="button"
+                disabled={busy || simSummary?.status === "COMPLETED"}
+                onClick={() => triggerStress(-0.35, 5)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-red-50 text-red-700 border border-red-200 hover:bg-red-100 disabled:opacity-50 transition"
+              >
+                -35% Severe Shock (5d)
+              </button>
+              <button
+                type="button"
+                disabled={busy || simSummary?.status === "COMPLETED"}
+                onClick={() => triggerStress(0.15, 5)}
+                className="px-3 py-1.5 rounded-xl text-xs font-semibold bg-iris text-indigo-900 border border-indigo-200 hover:bg-indigo-100 disabled:opacity-50 transition"
+              >
+                +15% Volatility Spike (5d)
+              </button>
+            </div>
+          </div>
+
+          {stressError && (
+            <p className="text-xs font-mono text-red-700 bg-red-50 border border-red-200 rounded-xl p-3">
+              {stressError}
+            </p>
+          )}
+
+          {stressResult && (
+            <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs flex flex-wrap items-center justify-between gap-2 text-emerald-950">
+              <span className="inline-flex items-center gap-1.5 font-mono font-bold">
+                <ShieldCheck className="w-4 h-4 text-emerald-700" />
+                Stress Test Complete ({(stressResult.shock_pct * 100).toFixed(0)}% shock · {stressResult.steps_run}d):{" "}
+                {stressResult.executed_compliance_violations} Compliance Violations
+              </span>
+              <span className="font-mono text-emerald-800">
+                Evaluated: {stressResult.orders_evaluated_delta} · Executed: {stressResult.orders_executed_delta} · Rejected:{" "}
+                {stressResult.orders_rejected_delta}
+              </span>
+            </div>
+          )}
         </div>
       </section>
 

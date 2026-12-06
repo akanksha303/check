@@ -227,3 +227,13 @@ export interface ExecutionOutcome {
   duplicate_prevented: boolean;
   audit_events: string[];
 }
+
+export interface StressTestResponse {
+  shock_pct: number;
+  steps_run: number;
+  summary: SimulationSummary;
+  orders_evaluated_delta: number;
+  orders_executed_delta: number;
+  orders_rejected_delta: number;
+  executed_compliance_violations: number;
+}

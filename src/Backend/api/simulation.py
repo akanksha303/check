@@ -31,6 +31,21 @@ class TestOrderRequest(BaseModel):
     idempotency_key: str | None = None
 
 
+class StressTestRequest(BaseModel):
+    shock_pct: float = Field(default=-0.20, ge=-0.80, le=0.50)
+    steps: int = Field(default=5, ge=1, le=30)
+
+
+class StressTestResponse(BaseModel):
+    shock_pct: float
+    steps_run: int
+    summary: SimulationSummary
+    orders_evaluated_delta: int
+    orders_executed_delta: int
+    orders_rejected_delta: int
+    executed_compliance_violations: int
+
+
 class MarketAssetItem(BaseModel):
     ticker: str
     sector: str
@@ -163,6 +178,44 @@ def test_deterministic_order(
         as_of_date=as_of,
         idempotency_key=req.idempotency_key,
         nav_history=runtime.runner.nav_histories.get(cid, []),
+    )
+
+
+@router.post("/stress-test", response_model=StressTestResponse)
+def run_stress_test(
+    req: StressTestRequest | None = None,
+    runtime: RuntimeState = Depends(get_runtime),
+) -> StressTestResponse:
+    cfg = req or StressTestRequest()
+    if runtime.runner.clock.is_complete:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Simulation horizon is already complete. Reset simulation before running a stress test.",
+        )
+    if runtime.runner.status == SimulationStatus.PAUSED:
+        runtime.runner.resume()
+
+    before = runtime.runner.summarize()
+    start_idx = runtime.runner.clock.current_index
+    end_idx = min(start_idx + cfg.steps, len(runtime.runner.clock.trading_dates))
+    target_dates = set(runtime.runner.clock.trading_dates[start_idx:end_idx])
+
+    df = runtime.market_engine._df.copy()
+    mask = df["date"].isin(target_dates)
+    factor = max(0.05, 1.0 + cfg.shock_pct)
+    for col in ("open", "high", "low", "close"):
+        df.loc[mask, col] = (df.loc[mask, col] * factor).clip(lower=0.01)
+    runtime.market_engine.load_dataframe(df)
+
+    after = runtime.runner.run_until_complete(max_steps=cfg.steps)
+    return StressTestResponse(
+        shock_pct=cfg.shock_pct,
+        steps_run=after.trading_days_processed - before.trading_days_processed,
+        summary=after,
+        orders_evaluated_delta=after.total_orders_evaluated - before.total_orders_evaluated,
+        orders_executed_delta=after.total_orders_executed - before.total_orders_executed,
+        orders_rejected_delta=after.total_orders_rejected - before.total_orders_rejected,
+        executed_compliance_violations=after.executed_compliance_violations,
     )
 
 

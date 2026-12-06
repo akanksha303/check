@@ -22,6 +22,7 @@ import {
   MarketLatestResponse,
   PortfolioDetailResponse,
   SimulationSummary,
+  StressTestResponse,
 } from "./types/api";
 import { OverviewView } from "./views/OverviewView";
 import { ClientsAndPolicyView } from "./views/ClientsAndPolicyView";
@@ -190,6 +191,18 @@ export function App() {
       const outcome = await apiClient.submitTestOrder(payload);
       await refreshAll(selectedClientId);
       return outcome;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleStressTest(shockPct: number, steps: number): Promise<StressTestResponse> {
+    setBusy(true);
+    try {
+      const res = await apiClient.runStressTest({ shock_pct: shockPct, steps });
+      setSimSummary(res.summary);
+      await refreshAll(selectedClientId);
+      return res;
     } finally {
       setBusy(false);
     }
@@ -476,6 +489,7 @@ export function App() {
             onPause={handlePauseSimulation}
             onResume={handleResumeSimulation}
             onReset={handleResetSimulation}
+            onStressTest={handleStressTest}
           />
         )}
 

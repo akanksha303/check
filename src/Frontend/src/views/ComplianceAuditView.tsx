@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { ShieldCheck, ShieldAlert, Send, CopyCheck } from "lucide-react";
+import { ShieldCheck, ShieldAlert, Send, CopyCheck, Download } from "lucide-react";
+import { apiClient } from "../services/apiClient";
 import { AuditLogEntry, ClientSummary, ExecutionOutcome } from "../types/api";
 
 interface ComplianceAuditViewProps {
@@ -272,6 +273,29 @@ export function ComplianceAuditView({
               <option value="ORDER_REJECTED">Rejected Only</option>
               <option value="DUPLICATE_PREVENTED">Duplicates Prevented</option>
             </select>
+
+            <a
+              href={apiClient.getAuditExportUrl({
+                format: "csv",
+                client_id: scope === "client" ? selectedClientId : undefined,
+                event_type: eventFilter,
+              })}
+              download
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 text-ink hover:bg-mist transition"
+            >
+              <Download className="w-3.5 h-3.5" /> Export CSV
+            </a>
+            <a
+              href={apiClient.getAuditExportUrl({
+                format: "json",
+                client_id: scope === "client" ? selectedClientId : undefined,
+                event_type: eventFilter,
+              })}
+              download
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-ink text-white hover:bg-slate-800 transition"
+            >
+              <Download className="w-3.5 h-3.5" /> Export JSON
+            </a>
           </div>
         </div>
 

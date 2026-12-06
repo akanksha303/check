@@ -9,6 +9,7 @@ import {
   PortfolioDetailResponse,
   PortfolioValuation,
   SimulationSummary,
+  StressTestResponse,
 } from "../types/api";
 
 const STORAGE_KEY = "yubi_api_base_url";
@@ -145,4 +146,20 @@ export const apiClient = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+  runStressTest: (payload: { shock_pct: number; steps: number }) =>
+    request<StressTestResponse>("/simulation/stress-test", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  getAuditExportUrl: (params: {
+    format: "csv" | "json";
+    client_id?: string;
+    event_type?: string;
+  }) => {
+    const base = getApiBaseUrl();
+    const search = new URLSearchParams({ format: params.format });
+    if (params.client_id) search.set("client_id", params.client_id);
+    if (params.event_type && params.event_type !== "ALL") search.set("event_type", params.event_type);
+    return `${base}/audit/export?${search.toString()}`;
+  },
 };
