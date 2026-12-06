@@ -1,44 +1,31 @@
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=0:6C3FC7,50:4F46E5,100:2563EB&height=220&section=header&text=Akanksha%20Tripathi&fontSize=48&fontColor=ffffff&animation=fadeIn&fontAlignY=38&desc=AI%2FML%20%7C%20Data%20Science%20%7C%20Backend%20Engineering&descAlignY=58&descSize=18"/>
-
-# 👋 Hi, I'm Akanksha
-
-### 🤖 AI/ML • 📊 Data Science • ⚡ Backend Engineering
-
-I'm a Computer Science Engineering student who enjoys turning
-**data, models and APIs into practical applications.**
-
-</div>
-
----
-
-## 💜 A Little More About Me
-
-- 🎓 Final-year **Computer Science Engineering** student at **VIT Bhopal**
-- 📚 Focused on **Applied Artificial Intelligence, Machine Learning, and Distributed Backends**
-- 📊 Passionate about solving complex problems through **data architecture, statistics, and system design**
-- 💻 Building robust end-to-end applications from database schemas to interactive client interfaces
-- 🧠 Fine-tuning transformer models and crafting explainable AI solutions
-- 🚀 I enjoy turning technical concepts into production-ready software
-- 🏐 Volleyball enthusiast outside the world of code
-- ☕ Coffee + Music + Coding = Perfect Productivity
-
----
-
-## 🛠️ Technical Skills
-
-<div align="center">
-  <img src="https://skillicons.dev/icons?i=java,cpp,py,ts,js,html,css,react,nextjs,vue,tailwind,nodejs,express,fastapi,dotnet,postgres,mongodb,mysql,aws,docker,linux,git,vscode,figma&perline=8" />
-</div>
-
-<br>
-
----
-
 # CapitalMind – Autonomous Portfolio Management System
 
 CapitalMind is a multi-agent portfolio management and compliance simulation platform built for **Problem 05** of the Yubi Engineering Challenge. It orchestrates **50 independent client accounts** across a **simulated two-year (504 trading-day) investment horizon**, separating agent-driven portfolio decisions from deterministic `Decimal` risk, compliance, and settlement engines.
+
+[![Python 3.12](https://img.shields.io/badge/Python-3.12-EA580C?style=flat-square)](https://www.python.org/)
+[![LangGraph](https://img.shields.io/badge/LangGraph-4--Node%20Graph-F97316?style=flat-square)](https://github.com/langchain-ai/langgraph)
+[![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-EA580C?style=flat-square)](https://fastapi.tiangolo.com/)
+[![SQLAlchemy 2.0](https://img.shields.io/badge/SQLAlchemy-2.0-D97706?style=flat-square)](https://www.sqlalchemy.org/)
+[![SQLite & PostgreSQL](https://img.shields.io/badge/DB-SQLite%20%7C%20PostgreSQL-EA580C?style=flat-square)](https://www.postgresql.org/)
+[![React + TypeScript](https://img.shields.io/badge/Frontend-React%20%2B%20TypeScript-F59E0B?style=flat-square)](https://www.typescriptlang.org/)
+[![Recharts](https://img.shields.io/badge/Charts-Recharts-EA580C?style=flat-square)](https://recharts.org/)
+[![Docker](https://img.shields.io/badge/Docker-Containerized-C2410C?style=flat-square)](https://www.docker.com/)
+
+</div>
+
+---
+
+## 🛠️ Tech Stack
+
+| Layer | Technologies |
+| :--- | :--- |
+| **Agent Orchestration** | LangGraph (`StateGraph`), 4 specialized agent nodes (`market_intel`, `portfolio_manager`, `risk_analyst`, `execution_agent`) |
+| **Backend & Validation** | Python 3.12, FastAPI, Pydantic v2, exact `decimal.Decimal` (`ROUND_HALF_UP`) |
+| **Data & Persistence** | SQLAlchemy 2.0, SQLite / PostgreSQL, Parquet / `yfinance` / synthetic OHLCV bars |
+| **Frontend & Visualization** | React, TypeScript, Vite, Recharts |
+| **Testing & Deployment** | `pytest`, Docker, `Makefile`, Render, Vercel |
 
 ---
 
@@ -285,7 +272,9 @@ yubi-challenge-/
 
 ---
 
-## 🔥 GitHub Streak
+## 15. 🤖 AI Assistance
+
+AI coding assistants were used for architectural scaffolding, Pydantic/SQLAlchemy boilerplate, and test-case brainstorming. All generated logic was reviewed and verified against domain invariants; specific diagnosed flaws and fixes are documented in `SUBMISSION.md`.
 
 <div align="center">
 
