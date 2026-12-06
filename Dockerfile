@@ -1,4 +1,4 @@
-FROM python:3.12-slim
+FROM python:3.12.8-slim
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -8,12 +8,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY pyproject.toml ./
-COPY src ./src
-RUN pip install --upgrade pip && pip install ".[dev]"
+COPY src/Backend ./src/Backend
+RUN pip install --no-cache-dir ".[dev]"
 
 COPY tests ./tests
 COPY README.md SUBMISSION.md ./
 
 EXPOSE 8000
 
-CMD ["sh", "-c", "uvicorn src.Backend.main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+CMD ["python", "-m", "src.Backend.simulation.cli", "--clients", "50", "--days", "504", "--seed", "42"]

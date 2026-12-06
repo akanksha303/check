@@ -1,304 +1,252 @@
-# Mandate OS — Autonomous Portfolio Management System
+# CapitalMind – Autonomous Portfolio Management System
 
-[![Python 3.12+](https://img.shields.io/badge/Python-3.12%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)](https://fastapi.tiangolo.com/)
-[![LangGraph](https://img.shields.io/badge/LangGraph-Multi--Agent-1C3C3C)](https://github.com/langchain-ai/langgraph)
-[![React](https://img.shields.io/badge/React-TypeScript-61DAFB?logo=react&logoColor=black)](https://react.dev/)
-[![Pytest](https://img.shields.io/badge/Tests-Pytest-0A9EDC?logo=pytest&logoColor=white)](https://docs.pytest.org/)
-[![Docker](https://img.shields.io/badge/Container-Docker-2496ED?logo=docker&logoColor=white)](https://www.docker.com/)
-
-Multi-agent portfolio management platform orchestrating **50 independent client mandates** across a simulated two-year (**504 trading-day**) investment horizon with **zero executed compliance breaches**.
-
-Mandate OS pairs probabilistic multi-agent market reasoning with deterministic risk, compliance, and settlement engines. Language-driven agents analyze market conditions and propose portfolio actions, while deterministic financial controls validate every order before settlement.
-
-> **Core Design Principle:** AI can propose decisions, but deterministic controls govern execution.
+CapitalMind is a multi-agent portfolio management and compliance simulation platform built for **Problem 05** of the Yubi Engineering Challenge. It orchestrates **50 independent client accounts** across a **simulated two-year (504 trading-day) investment horizon**, separating agent-driven portfolio decisions from deterministic `Decimal` risk, compliance, and settlement engines.
 
 ---
 
-## Table of Contents
+## 1. 📌 The Problem
 
-* [Problem Statement](#1-problem-statement)
-* [Solution Overview](#2-solution-overview)
-* [System Architecture](#3-system-architecture)
-* [Core Engineering Features](#4-core-engineering-features)
-* [Technology Stack](#5-technology-stack)
-* [Project Structure](#6-project-structure)
-* [Getting Started & One-Command Execution](#7-getting-started--one-command-execution--3-minutes)
-* [Safety Invariants](#8-safety-invariants)
-* [Testing & Evaluation](#9-testing--evaluation)
-* [Documentation](#10-documentation)
+Managing 50 distinct client accounts simultaneously over 504 trading days introduces two core engineering challenges:
+
+1. **Personalization at Scale:** Each client has a unique capital base, risk profile (`conservative`, `moderate`, `aggressive`), cash floor (`min_cash_weight`), equity ceiling (`max_equity_weight`), single-position limit, sector limit, daily turnover limit, and restricted ticker list.
+2. **Safety Under Probabilistic Decisions:** When automated agents propose trades across changing market regimes, subtle bugs—such as look-ahead price leakage, binary floating-point rounding drift, duplicate order execution, or policy overrides—can corrupt client balances or violate mandate rules.
+
+CapitalMind addresses this by isolating each client's state and routing every proposed trade through deterministic, non-LLM validation and atomic settlement gates.
 
 ---
 
-## 1. Problem Statement
+## 2. ✨ Features
 
-Design an autonomous portfolio management system capable of managing 50 distinct client accounts over a simulated two-year period while maintaining client-specific investment mandates, enforcing risk constraints, and preventing executed compliance violations.
-
-Key engineering challenges addressed:
-
-* **Client Diversity:** Managing varying risk profiles and investment restrictions across 50 independent accounts.
-* **Continuous Analysis:** Performing daily market evaluation and portfolio rebalancing across 504 trading days.
-* **Pre-Trade Validation:** Enforcing strict risk and compliance checks before any order reaches execution.
-* **Accounting Integrity:** Ensuring accurate portfolio accounting, decimal precision, and atomic transaction settlement.
-* **Operational Safety:** Preventing duplicate orders and maintaining strict client-level state isolation.
-* **Auditability:** Supporting deterministic, reproducible simulations with full decision logs.
-
----
-
-## 2. Solution Overview
-
-Mandate OS uses a coordinated multi-agent workflow supported by a deterministic financial execution layer. For each client and trading day, the pipeline executes the following sequence:
-
-1. **Data Preparation:** Historical point-in-time market data and technical indicators (`SMA-20`, `SMA-50`, `20D Volatility`) are loaded via `MarketDataEngine`.
-2. **Market Intelligence:** The Market Intelligence Agent evaluates prevailing market regimes (`risk_on`/`mixed`/`risk_off`), trends, and ticker signals.
-3. **Portfolio Allocation:** The Portfolio Manager Agent proposes policy-bounded target weights and drift rebalancing actions.
-4. **Pre-Trade Risk Review:** The Risk Assessment Agent evaluates proposed exposure against concentration, sector, drawdown, and liquidity constraints.
-5. **Proposal Routing:** The Execution Agent submits eligible trade proposals to the deterministic execution layer.
-6. **Deterministic Validation:** Risk and compliance engines independently validate the proposed transactions.
-7. **Settlement & Audit:** Approved transactions are settled atomically with idempotency keys and recorded in the immutable audit trail.
-
----
-
-## 3. System Architecture
-
-```text
-MarketDataEngine (Point-in-Time OHLCV + SMA-20 / SMA-50 / 20D Volatility)
-        │
-        ▼
-LangGraph Workflow (Per Client / Trading Day)
-  ├── 1. Market Intelligence Agent  ──► Regime (risk_on/mixed/risk_off) & ticker signals
-  ├── 2. Portfolio Manager Agent    ──► Policy-bounded target weights & drift rebalance proposals
-  ├── 3. Risk Assessment Agent      ──► Pre-trade concentration, sector, drawdown & liquidity checks
-  └── 4. Execution Agent            ──► Routes proposals to deterministic settlement
-        │
-        ▼
-Deterministic Safety & Settlement Core (Zero LLM Authority)
-  ├── RiskEngine        ──► Concentration, sector, drawdown, volatility & liquidity limits
-  ├── ComplianceEngine  ──► Restricted tickers, allowed universe, min cash, max equity & turnover
-  └── ExecutionEngine   ──► Idempotency keys, atomic Decimal ledger updates & immutable audit log
-        │
-        ▼
-FastAPI + SQLAlchemy (SQLite / PostgreSQL) + React/TypeScript Operational UI
-```
-
-### Agent Responsibilities
-
-| Agent | Responsibility |
+| Capability | Implementation |
 | :--- | :--- |
-| **Market Intelligence Agent** | Evaluates market regimes (`risk_on`/`mixed`/`risk_off`), trends, and ticker signals. |
-| **Portfolio Manager Agent** | Generates policy-bounded target weights and drift rebalancing proposals. |
-| **Risk Assessment Agent** | Evaluates pre-trade concentration, sector, drawdown, and liquidity checks. |
-| **Execution Agent** | Routes eligible trade proposals to the deterministic settlement layer. |
-
-### Deterministic Safety Layer
-
-The safety layer operates independently of LLM-generated decisions—AI agents have zero authority to bypass these controls:
-
-* **`RiskEngine`:** Evaluates concentration, sector exposure, drawdown, volatility, and liquidity constraints.
-* **`ComplianceEngine`:** Enforces restricted tickers, allowed universe, minimum cash, maximum equity, and turnover limits.
-* **`ExecutionEngine`:** Handles idempotency keys, atomic `Decimal` ledger updates, transaction settlement, and immutable audit logging.
+| **50-Client Mandate Generator** | `generate_clients(count=50, seed=42)` creates 50 validated `ClientAccount` & `InvestmentPolicy` objects with isolated `ClientRegistry` deep copies. |
+| **Point-in-Time Market Data** | `MarketDataEngine` generates deterministic 504-day OHLCV bars (or loads Parquet / `yfinance`) and computes `return_1d`, `sma_20`, `sma_50`, and `vol_20d` with strict `date <= as_of_date` filtering. |
+| **4-Node LangGraph Workflow** | `StateGraph` orchestrates `market_intel` → `portfolio_manager` → `risk_analyst` → `execution_agent` per client per trading day. |
+| **Deterministic Risk & Compliance** | `RiskEngine` checks concentration, sector exposure, drawdown, volatility, and liquidity; `ComplianceEngine` enforces restricted/allowed tickers, cash floors, equity ceilings, position caps, and turnover limits. |
+| **Idempotent Settlement & Audit** | `ExecutionEngine` enforces `idempotency_key` / `order_id` deduplication, atomic `Decimal` ledger updates with rollback on error, and an immutable `AuditLogEntry` trail. |
+| **FastAPI & SQLAlchemy 2.0** | Exposes 18 REST endpoints for simulation control, portfolio inspection, stress testing, adversarial order testing, and CSV/JSON audit export, backed by SQLite or PostgreSQL. |
+| **CapitalMind Web UI** | React + TypeScript + Recharts dashboard with 4 tabs: **Overview**, **50 Mandates**, **Orchestration & Stress**, and **Compliance & Export**. |
 
 ---
 
-## 4. Core Engineering Features
-
-* **Multi-Agent Orchestration:** LangGraph coordinates explicit agent transitions and workflow state per client and trading day.
-* **Client Isolation:** Each client maintains independent portfolio state, holdings, and investment policies.
-* **Point-in-Time Market Data:** Uses historical OHLCV data and calculated indicators without look-ahead bias.
-* **Deterministic Financial Accounting:** Uses Python `Decimal` arithmetic and explicit rounding for all financial calculations.
-* **Strict Data Validation:** Pydantic models enforce structured inputs and policy constraints across agent boundaries.
-* **Order Idempotency:** Idempotency keys block duplicate submissions from producing duplicate fills.
-* **Atomic Settlement:** Database transactions ensure ledger consistency on every settlement.
-* **Complete Auditability:** Approved and rejected trade proposals are recorded in an immutable audit log.
-* **Reproducibility:** Simulation runs support configurable random seeds for deterministic benchmarking.
-
----
-
-## 5. Technology Stack
-
-| Layer | Technologies |
-| :--- | :--- |
-| **Backend** | Python 3.12, FastAPI |
-| **Agent Orchestration** | LangGraph, LangChain |
-| **Data Validation** | Pydantic |
-| **Financial Calculations** | Python `Decimal`, NumPy, Pandas |
-| **Persistence** | SQLAlchemy, PostgreSQL / SQLite |
-| **Market Data** | Historical OHLCV, Parquet |
-| **Frontend** | React, TypeScript, Vite, Tailwind CSS, Recharts |
-| **Testing** | Pytest |
-| **Deployment** | Docker, Render / Vercel |
-
----
-
-## 6. Project Structure
-
-```text
-yubi-challenge-/
-│
-├── src/
-│   ├── Backend/
-│   │   ├── agents/
-│   │   │   ├── market_intel.py
-│   │   │   ├── portfolio_manager.py
-│   │   │   ├── risk_analyst.py
-│   │   │   ├── execution_agent.py
-│   │   │   └── graph/
-│   │   ├── api/
-│   │   ├── data/
-│   │   ├── db/
-│   │   ├── engines/
-│   │   ├── models/
-│   │   ├── simulation/
-│   │   ├── main.py
-│   │   └── config.py
-│   │
-│   └── Frontend/
-│
-├── tests/
-├── Dockerfile
-├── pyproject.toml
-├── README.md
-└── SUBMISSION.md
-```
-
----
-
-## 7. Getting Started & One-Command Execution (< 3 Minutes)
+## 3. 🚀 Quick Start
 
 ### Prerequisites
+- **Docker** (recommended for reproducible runs), or **Python 3.12+** and **Node.js 20+** (for local development).
 
-* Python 3.12+
-* Git & `pip`
-* Node.js & `npm` *(for local frontend development)*
-* Docker *(optional, recommended for reproducibility)*
-
-### Clone & Setup
-
-```powershell
-git clone [https://github.com/akanksha303/yubi-challenge-.git](https://github.com/akanksha303/yubi-challenge-.git)
+### Clone the Repository
+```bash
+git clone https://github.com/akanksha303/yubi-challenge-.git
 cd yubi-challenge-
 ```
 
-Create and activate a virtual environment:
-
-* **Windows PowerShell:**
-
-  ```powershell
-  python -m venv .venv
-  .venv\Scripts\Activate.ps1
-  ```
-
-* **Linux / macOS:**
-
-  ```bash
-  python3 -m venv .venv
-  source .venv/bin/activate
-  ```
-
-Install project dependencies:
-
-```powershell
-pip install -e .
+### One-Command Docker Simulation
+Build the container and run the 50-client × 504-day end-to-end simulation:
+```bash
+make docker-run
+# or directly:
+docker build -t yubi-portfolio . && docker run --rm yubi-portfolio python -m src.Backend.simulation.cli
 ```
 
-### One-Command End-to-End Simulation (< 3 Minutes)
-
-Run the full 50-client × 504-trading-day simulation, invariant verification, and benchmark summary with a single command:
-
-* **Option A — Docker (Recommended for Reproducibility):**
-
-  ```bash
-  docker build -t yubi-portfolio . && docker run --rm yubi-portfolio python -m src.Backend.simulation.cli
-  ```
-
-* **Option B — Make / Local Python:**
-
-  ```bash
-  make run
-  ```
-
-  Or run directly with a reproducible seed:
-
-  ```powershell
-  python -m src.Backend.simulation.cli --clients 50 --days 504 --seed 42
-  ```
-
-### Running the Automated Test Suite
-
-```powershell
+### Run Automated Tests
+```bash
+docker run --rm yubi-portfolio pytest
+# or locally:
 pytest
 ```
 
-Or run inside Docker:
-
+### Start the Backend API Locally
 ```bash
-docker run --rm yubi-portfolio pytest
-```
-
-### Local Development (Backend + Frontend)
-
-#### Backend API (FastAPI)
-
-```powershell
 uvicorn src.Backend.main:app --host 0.0.0.0 --port 8000 --reload
 ```
-
-* **Interactive API Docs:** `http://localhost:8000/docs`
-* **Health Check:** `http://localhost:8000/health`
-
-#### Frontend UI (React + Vite)
-
+On Windows PowerShell:
 ```powershell
+python -m uvicorn src.Backend.main:app --host 0.0.0.0 --port 8000 --reload
+```
+
+### Start the Frontend UI Locally
+```bash
 cd src/Frontend
 npm install
 npm run dev
 ```
-
-Open `http://localhost:5173`. Vite proxies `/api/*` directly to `http://127.0.0.1:8000`.
-
-### Deployment (Render + Vercel)
-
-* **Backend on Render:** Deploy using the root `Dockerfile` (or `render.yaml`). Health check path: `/health`. Optionally set `CORS_ORIGINS` to your Vercel URL (`*.vercel.app` is also matched by default).
-* **Frontend on Vercel:** Set **Root Directory** to `src/Frontend`, **Build Command** to `npm run build`, **Output Directory** to `dist`, and **Environment Variable** `VITE_API_BASE_URL=https://<your-render-service>.onrender.com` (or configure the backend URL directly in the UI via **Configure API**).
+Open `http://localhost:5173`. Vite proxies `/api/*` requests to `http://127.0.0.1:8000`.
 
 ---
 
-## 8. Safety Invariants
+## 4. 🔬 How It Works
 
-Mandate OS is engineered around seven non-negotiable financial and operational invariants:
+On each simulated trading day, `TwoYearSimulationRunner.step_day()` advances `SimulationClock`, fetches a point-in-time `MarketSnapshot`, and invokes the compiled LangGraph `StateGraph` independently for each of the 50 clients:
 
-1. No executed trade may violate configured client compliance policies.
-2. Client portfolios must remain strictly isolated from one another.
-3. Cash balances and asset holdings must remain non-negative.
-4. Duplicate order submissions must never result in duplicate settlements.
-5. Failed settlements must not leave partially updated financial records.
-6. Portfolio accounting must reconcile cash, holdings, and total Net Asset Value (NAV).
-7. Rejected orders must never be recorded as successful executions.
+```mermaid
+flowchart LR
+    MD["MarketDataEngine\n(Point-in-Time OHLCV + SMA/Vol)"] --> MI["1. Market Intelligence Agent\n(Regime & Trend Signals)"]
+    MI --> PM["2. Portfolio Manager Agent\n(Policy-Bounded Targets & Drift)"]
+    PM --> RA["3. Risk Analyst Agent\n(Pre-Trade Exposure & Concentration)"]
+    RA --> EA["4. Execution Agent\n(Order Submission)"]
+    EA --> EE["ExecutionEngine\n(Idempotency + RiskEngine + ComplianceEngine)"]
+    EE -->|Approved| SETTLE["Atomic Decimal Settlement\n(Cash, Positions, AuditLog)"]
+    EE -->|Rejected / Duplicate| AUDIT["AuditLogEntry\n(No Portfolio Mutation)"]
+```
 
----
-
-## 9. Testing & Evaluation
-
-The `tests/` suite verifies financial calculations, policy enforcement, idempotency, execution behavior, and edge cases.
-
-Key evaluation metrics tracked across reproducible simulation runs:
-
-* Total clients processed & trading days completed
-* Executed compliance violations *(target: 0)*
-* Approved vs. rejected order counts
-* Blocked duplicate execution attempts
-* End-of-simulation portfolio accounting reconciliation
-* Total simulation runtime
+### Agent & Engine Responsibilities
+1. **Market Intelligence (`market_intel_node`):** Receives `MarketSnapshot` (`prices`, `sma_20`, `sma_50`). Classifies each ticker as `BULLISH`, `BEARISH`, `NEUTRAL`, or `WARMUP`, and sets `market_regime` (`risk_on`, `mixed`, `risk_off`, or `warmup`).
+2. **Portfolio Manager (`portfolio_manager_node`):** Receives client `InvestmentPolicy` and `market_regime`. Computes sector-capped target weights (`build_target_allocations`) and calls `AccountingEngine.propose_rebalance_trades` to generate `SELL` then `BUY` proposals where drift exceeds `0.02` (2%).
+3. **Risk Analyst (`risk_analyst_node`):** Calls `RiskEngine.evaluate` on the portfolio plus proposed trades to compute concentration, sector exposure, drawdown, volatility, and liquidity participation.
+4. **Execution Agent (`execution_agent_node`):** Submits each valid proposal with a deterministic `idempotency_key` to `ExecutionEngine.submit_order`.
+5. **Deterministic Settlement (`ExecutionEngine`):** Checks idempotency, runs `RiskEngine.evaluate` and `ComplianceEngine.evaluate_trade`, and either rejects with explicit reasons or atomically updates `cash_balance` and `positions` (rolling back on any exception) before recording `AuditLogEntry`.
 
 ---
 
-## 10. Documentation
+## 5. 🧮 Mathematics and Financial Logic
 
-For detailed technical decisions, architectural trade-offs, benchmark results, and AI assistance disclosure, refer to [`SUBMISSION.md`](./SUBMISSION.md).
+All monetary values (`0.01`), share quantities (`0.0001`), and portfolio weights (`0.0001`) use Python `decimal.Decimal` with `ROUND_HALF_UP` quantization.
+
+- **Synthetic Price Generation (`MarketDataEngine.generate_synthetic_history`):**
+  Generates 504 weekday bars using a geometric random walk:
+  $$P_t = P_0 \cdot \exp\left(\sum_{k=1}^{t} \epsilon_k\right), \quad \epsilon_k \sim \mathcal{N}(0.00035,\, 0.014^2)$$
+- **Technical Indicators (`MarketDataEngine.load_dataframe`):**
+  - Daily Return: $r_t = \frac{P_t - P_{t-1}}{P_{t-1}}$
+  - Moving Averages: $\text{SMA}_{20}$ and $\text{SMA}_{50}$ over rolling 20-day and 50-day windows.
+  - 20-Day Annualized Volatility: $\sigma_{20d} = \text{std}(r_{t-19..t}) \times \sqrt{252}$.
+- **Portfolio Valuation (`AccountingEngine.valuate`):**
+  - Total NAV: $\text{NAV}_t = C_t + \sum_{i} (q_{i,t} \times P_{i,t})$
+  - Asset Weight: $w_{i,t} = \frac{q_{i,t} \times P_{i,t}}{\text{NAV}_t}$
+  - Allocation Drift: $\text{drift}_{i,t} = w_{i,t} - w_{i}^{\text{target}}$
+  - Cumulative Return: $R_t = \frac{\text{NAV}_t - C_0}{C_0}$
+- **Rebalancing (`AccountingEngine.propose_rebalance_trades`):**
+  If $|\text{drift}_{i,t}| \ge 0.02$, the target dollar difference $\Delta V_i = (\text{NAV}_t \cdot w_i^{\text{target}}) - (q_{i,t} P_{i,t})$ is converted to share quantity $|\Delta V_i| / P_{i,t}$ (`SELL` orders queued before `BUY` orders).
+- **Risk Metrics (`RiskEngine`):**
+  - Maximum Drawdown: $\max_{t} \frac{\text{Peak}_t - \text{NAV}_t}{\text{Peak}_t}$
+  - Annualized Portfolio Volatility: sample standard deviation of daily NAV returns $\times \sqrt{252}$.
 
 ---
 
-**Project:** Mandate OS — Autonomous Portfolio Management System  
-**Challenge:** Yubi Engineering Campus Challenge  
-**Repository:** `https://github.com/akanksha303/yubi-challenge-`  
-**Simulation Scale:** 50 Clients × 504 Trading Days
+## 6. Design Decisions & Trade-offs
+
+- **Deterministic Safety Core vs. Agent Autonomy:** Agents propose trades, but only `RiskEngine` and `ComplianceEngine` can approve settlement. This sacrifices agent autonomy over fills in exchange for guaranteed policy enforcement.
+- **`Decimal` Arithmetic vs. `float`:** Using `decimal.Decimal` avoids binary floating-point drift near boundary constraints (e.g., `min_cash_weight + max_equity_weight <= 1`) at a minor CPU cost compared to raw floats.
+- **Synthetic Market Data vs. Live Feeds:** `generate_synthetic_history` (seed `42`) is the default so evaluation runs are 100% reproducible and offline-safe. `MarketDataEngine.fetch_yfinance` is available for optional historical downloads. No real-money brokerage integration is included.
+- **Chunked Simulation Execution in UI:** The frontend chunks full 504-day runs into 30-day `POST /simulation/start` batches so cloud deployments (such as Render free tier) do not hit HTTP request timeouts.
+
+---
+
+## 7. 🌐 API & CLI
+
+Interactive Swagger documentation is available at `/docs` when the FastAPI server is running.
+
+### CLI Command
+```bash
+python -m src.Backend.simulation.cli --clients 50 --days 504 --seed 42
+```
+
+### Core REST Endpoints
+
+| Method & Path | Description |
+| :--- | :--- |
+| `GET /health` | Service health check (`{"status": "ok"}`). |
+| `GET /clients` / `POST /clients` | List all client mandates with live cash balances, or register a new `ClientAccount`. |
+| `GET /portfolios` | Live valuations, returns, drawdowns, and risk scores for all 50 clients. |
+| `GET /portfolios/{client_id}/detail` | Full valuation, holdings, 2-year NAV history, policy, risk assessment, and LangGraph trace. |
+| `GET /simulation/current` | Current `SimulationSummary` (progress, status, orders, mean return, average NAV). |
+| `POST /simulation/start` | Run simulation (`{"max_steps": 30}` or full remaining horizon). |
+| `POST /simulation/pause` / `resume` / `reset` | Pause, resume, or reset the simulation clock with custom `seed`, `client_count`, or `trading_days`. |
+| `POST /simulation/stress-test` | Inject a synthetic price shock (`{"shock_pct": -0.20, "steps": 5}`) and verify invariants. |
+| `POST /simulation/test-order` | Submit an adversarial or duplicate order directly to `ExecutionEngine`. |
+| `GET /simulation/market/latest` | Latest point-in-time prices, SMA-20/50, 20D volatility, and market regime. |
+| `GET /compliance/summary` | Fleet-wide evaluated, executed, rejected, and violation counts. |
+| `GET /audit` / `GET /audit/{client_id}` | Query immutable audit logs globally or per client. |
+| `GET /audit/export?format=csv\|json` | Download filtered audit logs as CSV or JSON. |
+
+Example:
+```bash
+curl -X POST http://localhost:8000/simulation/start \
+  -H "Content-Type: application/json" \
+  -d '{"max_steps": 30}'
+```
+
+---
+
+## 8. 🖥️ User Interface
+
+The **CapitalMind** React + TypeScript + Recharts UI provides four focused tabs:
+- **Overview:** Displays client NAV, cumulative return, max drawdown, volatility, a **Two-Year NAV Trajectory** area chart, an **Actual vs Target Allocation** bar chart, mandate guardrails, the latest 4-node LangGraph trace, and an active holdings table.
+- **50 Mandates:** Fleet-wide AUM and mean return summary, search/filter/sort across all 50 accounts, and a **New Mandate** modal to register custom client policies.
+- **Orchestration & Stress:** Step (`1d`, `30d`, `120d`, `504d`), pause/resume, or reset the simulation clock; run **Stress-Test Presets** (`-20%`, `-35%`, `+15%`); and inspect the live 10-asset market table.
+- **Compliance & Export:** Submit adversarial orders (restricted ticker, cash overdraw, idempotency replay) to `ExecutionEngine`, filter the immutable audit ledger, and download **CSV** or **JSON** audit reports.
+
+---
+
+## 9. 🛡️ Invariants & Tests
+
+The automated suite in `tests/` verifies:
+- **Compliance & Policy Boundaries** (`test_compliance.py`, `test_clients_policies.py`): Rejects restricted tickers, unapproved assets, negative cash, oversized sells, and `extra="forbid"` schema payloads.
+- **Idempotency & Atomic Settlement** (`test_execution.py`): Prevents double-fills on duplicate `idempotency_key` submissions and preserves portfolio state on rejected orders.
+- **Accounting & Risk Parity** (`test_accounting.py`, `test_risk.py`): Verifies `total_nav == cash_balance + positions_value`, drift-triggered rebalancing, concentration/sector breach detection, and drawdown math.
+- **Point-in-Time Market Data** (`test_market_data.py`): Confirms `get_snapshot` never leaks future prices and cleans NaN/duplicate/non-positive bars.
+- **End-to-End & Adversarial Stress** (`test_agents_graph.py`, `test_simulation_e2e.py`, `test_invariants_and_benchmarks.py`, `test_health.py`): Tests full LangGraph execution, pause/resume determinism, burst duplicate/restricted/overdraw orders across 50 clients, and FastAPI endpoints.
+
+---
+
+## 10. ⚡ Benchmarks
+
+Run the 50-client, 504-day simulation benchmark locally or in Docker:
+```bash
+python -m src.Backend.simulation.cli --clients 50 --days 504 --seed 42
+```
+In `tests/test_invariants_and_benchmarks.py`, `test_fifty_client_multi_day_benchmark_within_budget` enforces that a 50-client × 120-day simulation completes in `< 30.0` seconds with `0` executed compliance violations. Exact wall-clock timings for the full 504-day run depend on host CPU and are printed directly by `cli.py` (`elapsed_seconds`).
+
+---
+
+## 11. 📈 Scaling to 10×
+
+The current implementation processes clients sequentially in-memory per trading day. At 10× scale (500+ clients or higher-frequency bars), potential bottlenecks and future improvements include:
+- **Parallel Client Execution (Future):** Partition clients across worker processes by `client_id`, since client mandates share no mutable state.
+- **Vectorized Indicators (Future):** Compute rolling indicators across tickers using vectorized Polars/NumPy operations.
+- **Batched Database Persistence (Future):** Persist daily snapshots and audit logs asynchronously in batches to PostgreSQL rather than keeping all snapshots in memory.
+
+---
+
+## 12. 🗂️ Repository Structure
+
+```text
+yubi-challenge-/
+├── README.md                  # Project documentation and run instructions
+├── SUBMISSION.md              # Technical report (<= 800 words)
+├── Dockerfile                 # Python 3.12-slim container definition
+├── Makefile                   # One-command run, test, serve, and Docker targets
+├── pyproject.toml             # Pinned Python dependencies and pytest config
+├── render.yaml                # Render deployment blueprint
+├── src/
+│   ├── Backend/
+│   │   ├── agents/            # LangGraph state, graph, and 4 agent nodes
+│   │   ├── api/               # FastAPI routers (clients, portfolios, simulation, audit)
+│   │   ├── data/              # Universe metadata and sample data directory
+│   │   ├── db/                # SQLAlchemy 2.0 ORM models, session, and repository
+│   │   ├── engines/           # Accounting, client generator, compliance, execution, market data, risk
+│   │   ├── models/            # Pydantic v2 domain models
+│   │   └── simulation/        # SimulationClock, metrics, runner, and CLI
+│   └── Frontend/              # React + TypeScript + Vite + Recharts UI
+└── tests/                     # Automated unit, invariant, e2e, and API tests
+```
+
+---
+
+## 13. ☁️ Deployment
+
+- **Backend (Render):** Deployed via the root `Dockerfile` and `render.yaml` with health check `/health`. `config.py` normalizes `postgres://` DSNs for SQLAlchemy and defaults to local SQLite if `DATABASE_URL` is unset. `main.py` configures CORS for `CORS_ORIGINS` and `*.vercel.app` origins.
+- **Frontend (Vercel):** Deployed from `src/Frontend` (`npm run build`, output `dist`, SPA rewrites in `vercel.json`). Set `VITE_API_BASE_URL` to your Render backend URL, or configure it at runtime via **Configure API** in the header.
+
+---
+
+## 14. 🧰 Troubleshooting
+
+- **`Failed to fetch` / CORS error on Vercel:** Ensure the Render service is awake (free-tier cold starts take ~30–50s), `VITE_API_BASE_URL` has no trailing slash, and `CORS_ORIGINS` includes your Vercel domain.
+- **Empty `DATABASE_URL` error:** `config.py` automatically falls back to `sqlite:///./data/yubi_sim.db` when `DATABASE_URL` is blank.
+- **Simulation already completed:** Click **Reset Simulation** in the **Orchestration & Stress** tab (or `POST /simulation/reset`) to start a fresh run from Day 0.
+
+---
+
+## 15. 🤖 AI Assistance
+
+AI coding assistants were used for architectural scaffolding, Pydantic/SQLAlchemy boilerplate, and test-case brainstorming. All generated logic was reviewed and verified against domain invariants; specific diagnosed flaws and fixes are documented in [SUBMISSION.md](file:///D:/YUBI/SUBMISSION.md).

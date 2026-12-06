@@ -16,7 +16,7 @@ From an operator's perspective, the system initializes 50 distinct client accoun
 Trade-off & Rationale: Stripping LLM/agent authority from final execution sacrifices agent autonomy over fills, but guarantees 100% policy compliance even under adversarial or malformed proposals.
 
 3. User Interface Design
-A React, TypeScript, Tailwind CSS, and Recharts operational console (`Mandate OS`) connects to FastAPI endpoints. Across four focused tabs—**Overview**, **50 Mandates**, **Orchestration & Stress**, and **Compliance & Export**—operators inspect two-year NAV trajectories, actual-vs-target allocations, LangGraph agent traces, live market regime signals, stress-test shock results, and filterable CSV/JSON audit trails.
+A React, TypeScript, Tailwind CSS, and Recharts operational console (`CapitalMind`) connects to FastAPI endpoints. Across four focused tabs—**Overview**, **50 Mandates**, **Orchestration & Stress**, and **Compliance & Export**—operators inspect two-year NAV trajectories, actual-vs-target allocations, LangGraph agent traces, live market regime signals, stress-test shock results, and filterable CSV/JSON audit trails.
 
 4. System Architecture & Technical Approach
 Portfolio accounting is formulated in exact `decimal.Decimal` (`ROUND_HALF_UP`) so Net Asset Value ($\text{NAV}_t = C_t + \sum_i q_{i,t} P_{i,t}$) and weights ($w_{i,t} = q_{i,t} P_{i,t} / \text{NAV}_t$) reconcile without floating-point drift.

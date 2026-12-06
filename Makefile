@@ -13,4 +13,4 @@ docker-build:
 	docker build -t yubi-portfolio .
 
 docker-run:
-	docker build -t yubi-portfolio . && docker run --rm yubi-portfolio python -m src.Backend.simulation.cli
+	docker build -t yubi-portfolio . && docker run --rm yubi-portfolio python -m src.Backend.simulation.cli --clients 50 --days 504 --seed 42

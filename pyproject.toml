@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0.0", "wheel"]
+requires = ["setuptools==75.6.0", "wheel==0.45.1"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -16,7 +16,6 @@ dependencies = [
     "psycopg2-binary==2.9.10",
     "langgraph==0.2.59",
     "langchain-core==0.3.28",
-    "yfinance==0.2.50",
     "pandas==2.2.3",
     "numpy==2.2.1",
     "pyarrow==18.1.0",
