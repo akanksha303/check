@@ -236,11 +236,11 @@ export function App() {
           <div className="flex items-center gap-6">
             <div className="flex items-center gap-2.5">
               <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-ink text-white font-bold text-sm">
-                M
+                C
               </span>
               <div className="leading-tight">
-                <span className="font-extrabold tracking-tight text-base text-ink">Mandate</span>
-                <span className="font-extrabold tracking-tight text-base text-coral ml-0.5">OS</span>
+                <span className="font-extrabold tracking-tight text-base text-ink">Capital</span>
+                <span className="font-extrabold tracking-tight text-base text-coral ml-0.5">Mind</span>
                 <span className="hidden xl:inline-block ml-2 text-[11px] font-medium px-2 py-0.5 rounded-full bg-mist text-muted">
                   50-Client Autonomous Portfolio
                 </span>
@@ -522,7 +522,7 @@ export function App() {
       <footer className="border-t border-slate-200/80 bg-mist/60 mt-10">
         <div className="max-w-[1440px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4 text-xs text-muted">
           <span className="font-semibold text-ink">
-            Mandate<span className="text-coral">OS</span> · Autonomous Portfolio Management System
+            Capital<span className="text-coral">Mind</span> · Autonomous Portfolio Management System
           </span>
           <span className="font-mono">
             50 Client Mandates · 504-Day Horizon · Deterministic Decimal &amp; Compliance Core
