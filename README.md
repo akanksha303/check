@@ -36,7 +36,7 @@ CapitalMind addresses this by isolating each client's state and routing every pr
 
 ### Clone the Repository
 ```bash
-git clone https://github.com/akanksha303/yubi-challenge-.git
+git clone [https://github.com/akanksha303/yubi-challenge-.git](https://github.com/akanksha303/yubi-challenge-.git)
 cd yubi-challenge-
 ```
 
@@ -115,7 +115,7 @@ All monetary values (`0.01`), share quantities (`0.0001`), and portfolio weights
   - Allocation Drift: $\text{drift}_{i,t} = w_{i,t} - w_{i}^{\text{target}}$
   - Cumulative Return: $R_t = \frac{\text{NAV}_t - C_0}{C_0}$
 - **Rebalancing (`AccountingEngine.propose_rebalance_trades`):**
-  If $|\text{drift}_{i,t}| \ge 0.02$, the target dollar difference $\Delta V_i = (\text{NAV}_t \cdot w_i^{\text{target}}) - (q_{i,t} P_{i,t})$ is converted to share quantity $|\Delta V_i| / P_{i,t}$ (`SELL` orders queued before `BUY` orders).
+  If $\vert{}\text{drift}_{i,t}\vert{} \ge 0.02$, the target dollar difference $\Delta V_i = (\text{NAV}_t \cdot w_i^{\text{target}}) - (q_{i,t} P_{i,t})$ is converted to share quantity $\vert{}\Delta V_i\vert{} / P_{i,t}$ (`SELL` orders queued before `BUY` orders).
 - **Risk Metrics (`RiskEngine`):**
   - Maximum Drawdown: $\max_{t} \frac{\text{Peak}_t - \text{NAV}_t}{\text{Peak}_t}$
   - Annualized Portfolio Volatility: sample standard deviation of daily NAV returns $\times \sqrt{252}$.
@@ -244,8 +244,6 @@ yubi-challenge-/
 - **`Failed to fetch` / CORS error on Vercel:** Ensure the Render service is awake (free-tier cold starts take ~30–50s), `VITE_API_BASE_URL` has no trailing slash, and `CORS_ORIGINS` includes your Vercel domain.
 - **Empty `DATABASE_URL` error:** `config.py` automatically falls back to `sqlite:///./data/yubi_sim.db` when `DATABASE_URL` is blank.
 - **Simulation already completed:** Click **Reset Simulation** in the **Orchestration & Stress** tab (or `POST /simulation/reset`) to start a fresh run from Day 0.
-
----
 
 ## 15. 🤖 AI Assistance
 
